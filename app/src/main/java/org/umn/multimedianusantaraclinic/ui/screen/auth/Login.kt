@@ -1,4 +1,4 @@
-package org.umn.multimedianusantaraclinic.ui.screen.auth
+package org.umn.multimedianusantaraclinic.ui.screen
 
 import android.util.Patterns
 import androidx.compose.foundation.clickable
@@ -41,6 +41,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +59,7 @@ private const val HARDCODED_PASSWORD = "123456"
 
 @Preview
 @Composable
-fun LoginPreview(
+fun Login(
     onLoginSuccess: (String) -> Unit = {},
     onSignUpClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {}
@@ -155,11 +156,12 @@ fun LoginScreen(
                     modifier = Modifier
                         .navigationBarsPadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 32.dp),
+                        .padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = if (isSignUpMode) "Sign Up" else "Login",
+                        fontSize = 24.sp,
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.Bold
                         )
@@ -173,11 +175,11 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = if (isSignUpMode) "Already have an account? " else "Don't have an account? ",
-                            style = MaterialTheme.typography.labelLarge
+                            fontSize = 14.sp
                         )
                         Text(
                             text = if (isSignUpMode) "Sign In" else "Sign Up",
-                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 14.sp,
                             color = Cyan40,
                             textDecoration = TextDecoration.Underline,
                             modifier = Modifier.clickable {
@@ -269,7 +271,7 @@ fun LoginScreen(
                     if (!isSignUpMode) {
                         Text(
                             text = "Forgot Password?",
-                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 14.sp,
                             textDecoration = TextDecoration.Underline,
                             modifier = Modifier
                                 .padding(top = 8.dp)
