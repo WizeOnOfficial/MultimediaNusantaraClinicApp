@@ -19,6 +19,7 @@ private val DarkColorScheme = darkColorScheme(
     onBackground = White,
     surface = Black,
     onSurface = White,
+    error = Red
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -28,6 +29,7 @@ private val LightColorScheme = lightColorScheme(
     onBackground = Black,
     surface = White,
     onSurface = Black,
+    error = Red
 
     /* Other default colors to override
     background = Color(0xFFFFFBFE),

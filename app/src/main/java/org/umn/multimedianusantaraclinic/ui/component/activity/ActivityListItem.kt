@@ -30,10 +30,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityItemData
-import org.umn.multimedianusantaraclinic.ui.screen.activity.color
-import org.umn.multimedianusantaraclinic.ui.screen.activity.displayText
+import org.umn.multimedianusantaraclinic.ui.screen.color
+import org.umn.multimedianusantaraclinic.ui.screen.displayText
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
 
 @Composable

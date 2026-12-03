@@ -13,13 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.data.HighlightItem
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
+import org.umn.multimedianusantaraclinic.ui.theme.White
 
 @Composable
 fun HighlightDetailScreen(
@@ -27,9 +27,10 @@ fun HighlightDetailScreen(
     onBackClick: () -> Unit,
     onContactClinicClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -53,12 +54,12 @@ fun HighlightDetailScreen(
                             onClick = onBackClick,
                             modifier = Modifier
                                 .size(40.dp)
-                                .background(Color.White.copy(alpha = 0.2f), CircleShape)
+                                .background(White.copy(alpha = 0.2f), CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.White
+                                tint = White
                             )
                         }
 
@@ -66,12 +67,12 @@ fun HighlightDetailScreen(
 
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color.White.copy(alpha = 0.22f)
+                            color = White.copy(alpha = 0.22f)
                         ) {
                             Text(
                                 text = item.badge,
-                                color = Color.White,
-                                fontSize = 11.sp,
+                                color = White,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
@@ -81,17 +82,17 @@ fun HighlightDetailScreen(
 
                         Text(
                             text = item.title,
-                            fontSize = 24.sp,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = White
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
                             text = item.subtitle,
-                            fontSize = 14.sp,
-                            color = Color.White.copy(alpha = 0.9f)
+                            style = MaterialTheme.typography.titleSmall,
+                            color = White.copy(alpha = 0.9f)
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -125,7 +126,7 @@ fun HighlightDetailScreen(
                 Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                     Text(
                         text = "Information",
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -144,7 +145,7 @@ fun HighlightDetailScreen(
                 Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                     Text(
                         text = "Notes & Requirements",
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -188,7 +189,7 @@ fun HighlightDetailScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Green40,
-                        contentColor = Color.White
+                        contentColor = White
                     )
                 ) {
                     Icon(

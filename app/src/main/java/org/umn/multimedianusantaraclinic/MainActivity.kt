@@ -26,7 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import org.umn.multimedianusantaraclinic.data.defaultActivityDetail
 import org.umn.multimedianusantaraclinic.data.mockActivityDetailMap
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsScreen
+import org.umn.multimedianusantaraclinic.ui.screen.ActivityDetailsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityListScreen
 import org.umn.multimedianusantaraclinic.ui.screen.HomeScreen
 import org.umn.multimedianusantaraclinic.ui.screen.HotlineScreen
@@ -93,7 +93,7 @@ fun MainAppContent(modifier: Modifier = Modifier) {
                 }) {
                 SignUpScreen(
                     onSignUpSuccess = { navController.popBackStack() },
-                    onBackToLoginClick = { navController.popBackStack() }
+                    onBackToSignInClick = { navController.popBackStack() }
                 )
             }
             composable( Screen.Home.route ) { HomeScreen() }

@@ -60,7 +60,7 @@ sealed class BottomNavItem(
 //}
 
 @Composable
-fun BottomNavbar(navController: NavHostController) {
+fun BottomNavbar(navController: NavHostController, modifier: Modifier) {
     val screens = listOf(
         BottomNavItem.Home,
         BottomNavItem.Activity,
@@ -73,21 +73,22 @@ fun BottomNavbar(navController: NavHostController) {
 
     val screensWithBottomNavbar = screens.any { it.route == currentRoute?.route }
     if(screensWithBottomNavbar) {
-        CustomBottomNavbar(navController, currentRoute)
+        CustomBottomNavbar(navController, currentRoute, modifier)
     }
 }
 
 @Composable
 fun CustomBottomNavbar(
     navController: NavHostController,
-    currentDestination: NavDestination?
+    currentDestination: NavDestination?,
+    modifier: Modifier
 ) {
     val raisedTonalColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
     val leftItems = listOf(BottomNavItem.Home, BottomNavItem.Activity)
     val rightItems = listOf(BottomNavItem.Profile, BottomNavItem.Settings)
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(Color.Transparent)
             .height(96.dp),
@@ -182,7 +183,11 @@ fun CustomBottomNavbar(
                 .background(Color(0xFFE53935), CircleShape)
                 .clip(CircleShape)
                 .clickable {
-                    BottomNavItem.Hotline.route?.let { navController.navigate(it) }
+                    BottomNavItem.Hotline.route?.let {
+                        navController.navigate(it) {
+                            launchSingleTop = true
+                        }
+                    }
                 },
             contentAlignment = Alignment.Center
         ) {
@@ -216,6 +221,7 @@ private fun NavItem(
                 screen.route?.let {
                     navController.navigate(it) {
                         popUpTo(navController.graph.findStartDestination().id)
+                        // STILL NOT FIXED AGAINST RE PRESSING THE ITEM AGAIN
                         launchSingleTop = true
                     }
                 }
@@ -245,7 +251,8 @@ private fun NavItem(
 fun BottomNavbarPreview() {
     MultimediaNusantaraClinicTheme {
         BottomNavbar(
-            navController = rememberNavController()
+            navController = rememberNavController(),
+            modifier = Modifier
         )
     }
 }

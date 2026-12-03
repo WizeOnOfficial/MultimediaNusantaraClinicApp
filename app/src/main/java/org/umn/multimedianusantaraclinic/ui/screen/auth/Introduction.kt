@@ -165,8 +165,7 @@ fun IntroductionScreen(onFinished: () -> Unit) {
                     // Start request for permissions for after the user proceeds off the Slide 2
                     permissionLauncher.launch(
                         arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                            Manifest.permission.POST_NOTIFICATIONS
                         )
                     )
                 } else if (pagerState.currentPage < pages.size - 1) {

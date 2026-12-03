@@ -53,15 +53,15 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 
 @Composable
 fun SignUpScreen(
     onSignUpSuccess: (String) -> Unit = {},
-    onBackToLoginClick: () -> Unit = {}
+    onBackToSignInClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -103,7 +103,7 @@ fun SignUpScreen(
         }
 
         if (dbHelper.registerUser(trimmedEmail, password)) {
-            Toast.makeText(context, "Registrasi berhasil! Silakan login.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Registrasi berhasil! Silakan sign in.", Toast.LENGTH_SHORT).show()
             onSignUpSuccess(trimmedEmail)
         } else {
             Toast.makeText(context, "Gagal mendaftarkan akun.", Toast.LENGTH_SHORT).show()
@@ -143,13 +143,13 @@ fun SignUpScreen(
                     modifier = Modifier
                         .navigationBarsPadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 32.dp),
+                        .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = "Sign Up",
-                        fontSize = 24.sp,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
 
                     HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
@@ -158,13 +158,16 @@ fun SignUpScreen(
                         modifier = Modifier.padding(top = 16.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Text(text = "Already have an account? ", fontSize = 14.sp)
+                        Text(
+                            text = "Already have an account? ",
+                            style = MaterialTheme.typography.bodyMedium)
                         Text(
                             text = "Sign In",
-                            fontSize = 14.sp,
                             textDecoration = TextDecoration.Underline,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                            modifier = Modifier.clickable { onBackToLoginClick() }
+                            color = Cyan40,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { onBackToSignInClick() }
                         )
                     }
 
