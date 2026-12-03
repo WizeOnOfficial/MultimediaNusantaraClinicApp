@@ -21,6 +21,7 @@ fun RootNavigationGraph(navController: NavHostController) {
                 onLogout = {
                     navController.navigate(Graph.Auth.route) {
                         popUpTo(Graph.Root.route) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
             )

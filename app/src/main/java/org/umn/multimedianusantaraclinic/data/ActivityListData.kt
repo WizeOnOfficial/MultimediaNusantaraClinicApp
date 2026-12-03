@@ -5,9 +5,9 @@ import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material.icons.filled.HomeRepairService
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.ui.graphics.Color
+import org.umn.multimedianusantaraclinic.ui.screen.ActivityStatus
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityCategoryTab
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityItemData
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
 
 public val sampleActivities = listOf(
     ActivityItemData(

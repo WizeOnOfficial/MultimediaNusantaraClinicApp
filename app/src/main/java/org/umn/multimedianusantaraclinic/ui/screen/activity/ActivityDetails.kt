@@ -1,5 +1,6 @@
 package org.umn.multimedianusantaraclinic.ui.screen
 
+import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,11 +38,11 @@ import androidx.compose.ui.unit.dp
 import org.umn.multimedianusantaraclinic.data.wheelchairRequestMock
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityCard
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityDetailHeader
+import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityProfileCard
 import org.umn.multimedianusantaraclinic.ui.component.activity.BannerCard
 import org.umn.multimedianusantaraclinic.ui.component.activity.DetailItem
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProductDetailList
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProductItem
-import org.umn.multimedianusantaraclinic.ui.component.activity.ProfileCard
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProgressStep
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProgressTracker
 import org.umn.multimedianusantaraclinic.ui.component.activity.TextDetailList
@@ -96,6 +98,7 @@ sealed interface ActivityDetailContent {
     ) : ActivityDetailContent
 }
 
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityDetailsScreen(
@@ -104,8 +107,6 @@ fun ActivityDetailsScreen(
     onReportIssueClick: () -> Unit = {},
     onCancelRequestClick: () -> Unit = {}
 ) {
-    val scrollState = rememberScrollState()
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -113,7 +114,8 @@ fun ActivityDetailsScreen(
                     Text(
                         text = "Activity Details",
                         style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.primary
                     ))},
                 navigationIcon = {
                     IconButton(
@@ -124,7 +126,8 @@ fun ActivityDetailsScreen(
                     ) {
                     Icon(Icons.Filled.ArrowBack,
                         contentDescription = "Back Button")
-                } }
+                } },
+                modifier = Modifier.padding(0.dp)
             )
         },
         bottomBar = {
@@ -161,47 +164,61 @@ fun ActivityDetailsScreen(
             }
         }
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize()
                 // Intentionally separate (innerPadding -> Top & Bottom bar pushes)
+                .padding(start = 16.dp, 0.dp, 16.dp, 16.dp)
                 .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(16.dp)
         ) {
-            ActivityDetailHeader(
-                title = data.title,
-                date = data.date,
-                status = data.status,
-                requestId = data.requestId,
-            )
-            BannerCard(
-                imagePainter = painterResource(data.bannerResId),
-                contentDescription = data.bannerDescription,
-                modifier = Modifier,
-                backgroundColor = data.bannerBgColor
-            )
-            ActivityProfileCard(
-                title = data.profileTitle,
-                name = data.profileName,
-                userId = data.profileId,
-                imagePainter = painterResource(data.profileResId),
-                modifier = Modifier,
-            )
-            ActivityCard(title = "Request Details", modifier = Modifier) {
-                when(val content = data.detailContent) {
-                    is ActivityDetailContent.TextDetails -> {
-                        TextDetailList(items = content.items)
-                    }
-                    is ActivityDetailContent.ProductDetails -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ProductDetailList(products = content.products, totalPrice = content.totalPrice)
+
+            item {
+                ActivityDetailHeader(
+                    title = data.title,
+                    date = data.date,
+                    status = data.status,
+                    requestId = data.requestId,
+                )
+            }
+
+            item {
+                BannerCard(
+                    imagePainter = painterResource(data.bannerResId),
+                    contentDescription = data.bannerDescription,
+                    modifier = Modifier,
+                    backgroundColor = data.bannerBgColor
+                )
+            }
+
+            item {
+                ActivityProfileCard(
+                    title = data.profileTitle,
+                    name = data.profileName,
+                    userId = data.profileId,
+                    imagePainter = painterResource(data.profileResId),
+                    modifier = Modifier,
+                )
+            }
+
+            item {
+                ActivityCard(title = "Request Details", modifier = Modifier) {
+                    when(val content = data.detailContent) {
+                        is ActivityDetailContent.TextDetails -> {
+                            TextDetailList(items = content.items)
+                        }
+                        is ActivityDetailContent.ProductDetails -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ProductDetailList(products = content.products, totalPrice = content.totalPrice)
+                            }
                         }
                     }
                 }
             }
-            ActivityCard(title = "Activity Progress", modifier = Modifier) {
-                ProgressTracker(steps = data.progressSteps)
+
+            item {
+                ActivityCard(title = "Activity Progress", modifier = Modifier) {
+                    ProgressTracker(steps = data.progressSteps)
+                }
             }
         }
     }

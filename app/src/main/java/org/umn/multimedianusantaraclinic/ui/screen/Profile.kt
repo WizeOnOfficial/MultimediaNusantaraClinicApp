@@ -1,5 +1,6 @@
 package org.umn.multimedianusantaraclinic.ui.screen
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,14 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -27,16 +26,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
 import org.umn.multimedianusantaraclinic.ui.component.dashboard.DashboardProfileCard
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
-import org.umn.multimedianusantaraclinic.ui.theme.Red
+import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import org.umn.multimedianusantaraclinic.ui.theme.White
 import java.io.File
 import java.io.FileOutputStream
 
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun ProfileScreen(
     userName: String = "Barbara",
@@ -47,8 +48,7 @@ fun ProfileScreen(
     emergencyContact: String = "+62 812-3456-7890",
     profileImageUri: Uri? = null,
     onProfileImageChange: (Uri?) -> Unit = {},
-    onNavigateToSettings: () -> Unit = {},
-    onLogout: () -> Unit = {}
+    onNavigateToSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -88,18 +88,17 @@ fun ProfileScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
+    ) { _ ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
         ) {
             // Dekorasi lingkaran hijau
             Box(
                 modifier = Modifier
                     .size(160.dp)
                     .offset(x = 60.dp, y = (-40).dp)
-                    .background(Color(0xFF2E7D32), CircleShape)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
                     .align(Alignment.TopEnd)
             )
 
@@ -114,16 +113,16 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
                         text = "My Profile",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1B5E20)
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
                 // Kartu Profil
                 item {
                     DashboardProfileCard(
-                        title = "UMN Clinic Patient Card",
+                        title = "MNC Patient Card",
                         name = userName,
                         userId = userId,
                         imagePainter = profilePainter,
@@ -143,7 +142,7 @@ fun ProfileScreen(
                     ) {
                         Text(
                             text = "Medical Information",
-                            fontSize = 16.sp,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -162,7 +161,7 @@ fun ProfileScreen(
                                 text = "Edit",
                                 color = Green40,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
                     }
@@ -171,7 +170,12 @@ fun ProfileScreen(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -218,29 +222,6 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Account Settings")
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onLogout()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Red,
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Log Out",
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Log Out")
                     }
                 }
 
@@ -293,7 +274,7 @@ fun ProfileScreen(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Green40,
-                            contentColor = Color.White
+                            contentColor = White
                         )
                     ) {
                         Icon(
@@ -373,7 +354,7 @@ fun ProfileScreen(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Green40,
-                            contentColor = Color.White
+                            contentColor = White
                         )
                     ) {
                         Text("Save")
@@ -442,5 +423,14 @@ private fun ProfileInfoRow(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
+    }
+}
+
+
+@Preview (showBackground = true)
+@Composable
+fun PreviewProfileScreen() {
+    MultimediaNusantaraClinicTheme() {
+        ProfileScreen()
     }
 }

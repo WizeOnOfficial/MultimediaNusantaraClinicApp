@@ -50,28 +50,30 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 
 @Preview
 @Composable
-fun LoginPreview(
-    onLoginSuccess: (String) -> Unit = {},
+fun SignInPreview(
+    onSignInSuccess: (String) -> Unit = {},
     onSignUpClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {}
 ) {
-    LoginScreen(
-        onLoginSuccess = onLoginSuccess,
-        onSignUpClick = onSignUpClick,
-        onForgotPasswordClick = onForgotPasswordClick
-    )
+    MultimediaNusantaraClinicTheme {
+        SignInScreen(
+            onSignInSuccess = onSignInSuccess,
+            onSignUpClick = onSignUpClick,
+            onForgotPasswordClick = onForgotPasswordClick
+        )
+    }
 }
 
 @Composable
-fun LoginScreen(
-    onLoginSuccess: (String) -> Unit = {},
+fun SignInScreen(
+    onSignInSuccess: (String) -> Unit = {},
     onSignUpClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {}
 ) {
@@ -84,7 +86,7 @@ fun LoginScreen(
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
-    fun processLogin() {
+    fun processSignIn() {
         emailError = null
         passwordError = null
 
@@ -110,7 +112,7 @@ fun LoginScreen(
         }
 
         if (dbHelper.checkUser(trimmedEmail, password)) {
-            onLoginSuccess(trimmedEmail)
+            onSignInSuccess(trimmedEmail)
         } else {
             emailError = "Email or password incorrect. Please try again"
         }
@@ -151,11 +153,9 @@ fun LoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Login",
-                        fontSize = 24.sp,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
+                        text = "Sign In",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
 
                     HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
@@ -165,11 +165,11 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = "Don't have an account? ",
-                            fontSize = 14.sp
+                            style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
                             text = "Sign Up",
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = Cyan40,
                             textDecoration = TextDecoration.Underline,
                             modifier = Modifier.clickable { onSignUpClick() }
@@ -229,7 +229,7 @@ fun LoginScreen(
 
                     Text(
                         text = "Forgot Password?",
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
                             .padding(top = 8.dp)
@@ -240,7 +240,7 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Button(
-                        onClick = { processLogin() },
+                        onClick = { processSignIn() },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -250,7 +250,7 @@ fun LoginScreen(
                         )
                     ) {
                         Text(
-                            text = "LOGIN",
+                            text = "SIGN IN",
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     }

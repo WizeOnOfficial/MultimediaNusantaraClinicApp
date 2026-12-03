@@ -8,7 +8,7 @@
         android:pathData="M0,0h64v64h-64z"/>
     <path
         android:pathData="M32,32m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"
-        android:fillColor="#FAFFFD"/>
+        android:fillColor="#C6EBBE"/>
     <group>
       <clip-path
           android:pathData="M49,8L46.72,13.044C52.367,17.435 56,24.293 56,32C56,45.255 45.255,56 32,56C30.461,56 28.956,55.853 27.498,55.576L25.5,60H14.5L-2.5,39.5L4,4L29.5,-0.5L49,8Z"/>

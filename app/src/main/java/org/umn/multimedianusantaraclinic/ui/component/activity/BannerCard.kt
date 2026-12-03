@@ -1,7 +1,5 @@
 package org.umn.multimedianusantaraclinic.ui.component.activity
 
-package org.umn.multimedianusantaraclinic.ui.component
-
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,30 +26,40 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.umn.multimedianusantaraclinic.ui.theme.Green80
-import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.data.HighlightItem
+import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import org.umn.multimedianusantaraclinic.ui.theme.White
 
-// 1. Fungsi BannerCard asli agar ActivityDetails.kt tidak error
 @Composable
 fun BannerCard(
     imagePainter: Painter,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    backgroundColor: Color = Color.Transparent
+    backgroundColor: Color
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor)
-    ) {
-        Image(
-            painter = imagePainter,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Green80
         )
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = imagePainter,
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxWidth(),
+                contentScale = ContentScale.Fit
+            )
+        }
     }
 }
 
@@ -64,7 +73,7 @@ fun HighlightBannerCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .height(155.dp)
+            .height(154.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
@@ -81,16 +90,16 @@ fun HighlightBannerCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(130.dp)
-                    .offset(x = 30.dp, y = (-30).dp)
-                    .background(Color.White.copy(alpha = 0.12f), CircleShape)
+                    .size(132.dp)
+                    .offset(x = 32.dp, y = (-32).dp)
+                    .background(White.copy(alpha = 0.12f), CircleShape)
                     .align(Alignment.TopEnd)
             )
             Box(
                 modifier = Modifier
-                    .size(90.dp)
-                    .offset(x = (-20).dp, y = 35.dp)
-                    .background(Color.White.copy(alpha = 0.08f), CircleShape)
+                    .size(96.dp)
+                    .offset(x = (-20).dp, y = 36.dp)
+                    .background(White.copy(alpha = 0.08f), CircleShape)
                     .align(Alignment.BottomStart)
             )
 
@@ -109,12 +118,12 @@ fun HighlightBannerCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color.White.copy(alpha = 0.22f)
+                        color = White.copy(alpha = 0.22f)
                     ) {
                         Text(
                             text = item.badge,
-                            color = Color.White,
-                            fontSize = 10.sp,
+                            color = White,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
@@ -124,8 +133,8 @@ fun HighlightBannerCard(
 
                     Text(
                         text = item.title,
-                        color = Color.White,
-                        fontSize = 18.sp,
+                        color = White,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -135,8 +144,8 @@ fun HighlightBannerCard(
 
                     Text(
                         text = item.subtitle,
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 12.sp,
+                        color = White.copy(alpha = 0.9f),
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -145,17 +154,29 @@ fun HighlightBannerCard(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .background(Color.White.copy(alpha = 0.18f), CircleShape),
+                        .background(White.copy(alpha = 0.18f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = item.icon,
                         contentDescription = item.title,
-                        tint = Color.White,
+                        tint = White,
                         modifier = Modifier.size(34.dp)
                     )
                 }
             }
         }
+    }
+}
+
+@Preview (showBackground = true)
+@Composable
+fun PreviewBannerCard() {
+    MultimediaNusantaraClinicTheme() {
+//        HighlightBannerCard(
+//            item = ,
+//            onClick = {},
+//            modifier = Modifier
+//        )
     }
 }

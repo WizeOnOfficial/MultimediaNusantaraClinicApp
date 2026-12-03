@@ -5,7 +5,7 @@
     android:viewportHeight="64">
   <path
       android:pathData="M32,32m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"
-      android:fillColor="#FAFFFD"/>
+      android:fillColor="#C6EBBE"/>
   <group>
     <clip-path
         android:pathData="M56.15,32.204C56.15,45.459 45.405,56.204 32.15,56.204C18.895,56.204 8.15,45.459 8.15,32.204C8.15,26.528 -2.144,16.813 1.15,12.704C7.15,0.204 20.071,2.704 27.65,2.704C40.905,2.704 56.15,17.704 56.15,32.204Z"/>

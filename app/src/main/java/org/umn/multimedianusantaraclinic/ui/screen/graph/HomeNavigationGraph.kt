@@ -20,12 +20,12 @@ import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.data.defaultActivityDetail
 import org.umn.multimedianusantaraclinic.data.getHighlightById
 import org.umn.multimedianusantaraclinic.data.mockActivityDetailMap
+import org.umn.multimedianusantaraclinic.ui.screen.ActivityDetailsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.DashboardScreen
 import org.umn.multimedianusantaraclinic.ui.screen.HighlightDetailScreen
 import org.umn.multimedianusantaraclinic.ui.screen.HotlineScreen
 import org.umn.multimedianusantaraclinic.ui.screen.ProfileScreen
 import org.umn.multimedianusantaraclinic.ui.screen.SettingsScreen
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityListScreen
 
 @Composable
@@ -49,7 +49,6 @@ fun HomeNavigationGraph(
         composable(route = Screen.Home.route) {
             DashboardScreen(
                 profileImageUri = profileImageUri,
-                onNavigateToLogin = onLogoutToAuth,
                 onNavigateToRoute = { targetRoute ->
                     navController.navigate(targetRoute) {
                         popUpTo(navController.graph.findStartDestination().id) {
@@ -109,12 +108,9 @@ fun HomeNavigationGraph(
             HotlineScreen()
         }
 
-        composable(route = Screen.Profile.route) {
+        composable(Screen.Profile.route) {
             ProfileScreen(
-                profileImageUri = profileImageUri,
-                onProfileImageChange = { newUri ->
-                    profileImageUri = newUri
-                },
+                userName = "Barbara",
                 onNavigateToSettings = {
                     navController.navigate(Screen.Settings.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
@@ -123,12 +119,11 @@ fun HomeNavigationGraph(
                         launchSingleTop = true
                         restoreState = true
                     }
-                },
-                onLogout = onLogoutToAuth
+                }
             )
         }
 
-        composable(route = Screen.Settings.route) {
+        composable(Screen.Settings.route) {
             SettingsScreen(
                 onNavigateToProfile = {
                     navController.navigate(Screen.Profile.route) {
@@ -148,7 +143,9 @@ fun HomeNavigationGraph(
                         restoreState = true
                     }
                 },
-                onLogout = onLogoutToAuth
+                onLogout = {
+                    onLogoutToAuth()
+                }
             )
         }
     }

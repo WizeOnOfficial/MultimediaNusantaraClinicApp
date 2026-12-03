@@ -13,7 +13,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -23,9 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -34,26 +30,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.delay
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.data.sampleActivities
 import org.umn.multimedianusantaraclinic.data.sampleHighlights
-import org.umn.multimedianusantaraclinic.ui.component.HighlightBannerCard
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityListItem
-import org.umn.multimedianusantaraclinic.ui.component.DashboardMenuItem
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
+import org.umn.multimedianusantaraclinic.ui.component.activity.HighlightBannerCard
+import org.umn.multimedianusantaraclinic.ui.component.dashboard.DashboardMenuItem
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
+import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import org.umn.multimedianusantaraclinic.ui.theme.Red
 import java.util.Calendar
 
 data class DashboardItemData(
     val id: String,
     val title: String,
-    val icon: ImageVector,
     val icon: Int,
     val route: String? = null
 )
@@ -73,7 +67,6 @@ val dashboardItems = listOf(
 fun DashboardScreen(
     userName: String = "Barbara",
     profileImageUri: Uri? = null,
-    onNavigateToLogin: () -> Unit = {},
     onNavigateToRoute: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -83,7 +76,7 @@ fun DashboardScreen(
         sampleActivities.filter { it.status == ActivityStatus.ONGOING }.take(2)
     }
 
-    val (greetingText, isClinicOpen) = remember {
+    val (greetingText) = remember {
         val cal = Calendar.getInstance()
         val hour = cal.get(Calendar.HOUR_OF_DAY)
         val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
@@ -117,8 +110,7 @@ fun DashboardScreen(
 
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding(),
+                    .fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 // Header Profile
@@ -275,7 +267,7 @@ fun DashboardScreen(
                             )
                             Text(
                                 text = "See All",
-                                fontSize = 13.sp,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Green40,
                                 modifier = Modifier.clickable {
@@ -300,124 +292,6 @@ fun DashboardScreen(
                 }
 
                 item {
-                    Text(
-                        text = "Clinic Information",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.AccessTime,
-                                        contentDescription = "Operating Hours",
-                                        tint = Green40,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = "Operating Hours",
-                                            fontSize = 12.sp,
-                                            color = Gray
-                                        )
-                                        Text(
-                                            text = "Mon - Fri, 08:00 - 17:00 WIB",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = if (isClinicOpen) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
-                                ) {
-                                    Text(
-                                        text = if (isClinicOpen) "OPEN NOW" else "CLOSED",
-                                        color = if (isClinicOpen) Green40 else Red,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-
-                            HorizontalDivider(color = Color(0xFFEEEEEE))
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.LocationOn,
-                                    contentDescription = "Clinic Location",
-                                    tint = Green40,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = "Location",
-                                        fontSize = 12.sp,
-                                        color = Gray
-                                    )
-                                    Text(
-                                        text = "Building A, 1st Floor - UMN Campus",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:02154220808"))
-                                    context.startActivity(dialIntent)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Green40,
-                                    contentColor = Color.White
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Phone,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Call Clinic Desk (021-54220808)",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
                     Spacer(modifier = Modifier.height(24.dp))
                 }
             }
@@ -430,8 +304,7 @@ fun DashboardScreen(
 fun DashboardScreenPreview() {
     MultimediaNusantaraClinicTheme {
         DashboardScreen(
-            onNavigateToRoute = {},
-            onNavigateToLogin = {}
+            onNavigateToRoute = {}
         )
     }
 }

@@ -3,7 +3,7 @@ package org.umn.multimedianusantaraclinic
 sealed class Screen(val route: String, val title: String) {
     object Introduction : Screen("introduction", "Introduction")
     object Home : Screen("home", "Home")
-    object Login : Screen("login", "Login")
+    object SignIn : Screen("signin", "Sign In")
     object Hotline : Screen("hotline", "Hotline")
 
     object ActivityList : Screen("activity", "Activity")
