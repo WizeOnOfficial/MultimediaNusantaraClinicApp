@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -48,14 +47,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
-import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
-@Preview
 @Composable
 fun Login(
     onLoginSuccess: (String) -> Unit = {},
@@ -73,16 +72,31 @@ fun Login(
 fun LoginScreen(
     onLoginSuccess: (String) -> Unit = {},
     onSignUpClick: () -> Unit = {},
-    onForgotPasswordClick: () -> Unit = {}
+    onForgotPasswordClick: () -> Unit = {},
+    viewModel: AuthViewModel = viewModel()
 ) {
-    val context = LocalContext.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
-
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
+
+    val authState by viewModel.state.collectAsStateWithLifecycle()
+    val isLoading = authState is AuthState.Loading
+
+    LaunchedEffect(authState) {
+        when (val s = authState) {
+            is AuthState.Success -> {
+                viewModel.resetState()
+                onLoginSuccess(s.email)
+            }
+            is AuthState.Error -> {
+                emailError = s.message
+                viewModel.resetState()
+            }
+            else -> Unit
+        }
+    }
 
     fun processLogin() {
         emailError = null
@@ -109,11 +123,7 @@ fun LoginScreen(
             }
         }
 
-        if (dbHelper.checkUser(trimmedEmail, password)) {
-            onLoginSuccess(trimmedEmail)
-        } else {
-            emailError = "Email or password incorrect. Please try again"
-        }
+        viewModel.signIn(trimmedEmail.lowercase(), password)
     }
 
     Box(
@@ -241,6 +251,7 @@ fun LoginScreen(
 
                     Button(
                         onClick = { processLogin() },
+                        enabled = !isLoading,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -250,7 +261,7 @@ fun LoginScreen(
                         )
                     ) {
                         Text(
-                            text = "LOGIN",
+                            text = if (isLoading) "LOADING..." else "LOGIN",
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     }

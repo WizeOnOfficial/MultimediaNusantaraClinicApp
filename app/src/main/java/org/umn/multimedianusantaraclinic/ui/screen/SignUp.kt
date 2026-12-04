@@ -1,7 +1,7 @@
 package org.umn.multimedianusantaraclinic.ui.screen
 
+import androidx.compose.ui.platform.LocalFocusManager
 import android.util.Patterns
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,8 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,59 +53,67 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
-import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
+private val STUDENT_EMAIL_REGEX =
+    Regex("^[a-z]+(\\.[a-z]+)*[0-9]*@student\\.umn\\.ac\\.id$", RegexOption.IGNORE_CASE)
 @Composable
 fun SignUpScreen(
     onSignUpSuccess: (String) -> Unit = {},
-    onBackToLoginClick: () -> Unit = {}
+    onBackToLoginClick: () -> Unit = {},
+    viewModel: AuthViewModel = viewModel()
 ) {
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
 
+    var fullName by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var nameError by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var confirmPasswordError by remember { mutableStateOf<String?>(null) }
 
+    val authState by viewModel.state.collectAsStateWithLifecycle()
+    val isLoading = authState is AuthState.Loading
+
+    LaunchedEffect(authState) {
+        when (val s = authState) {
+            is AuthState.Success -> {
+                viewModel.resetState()
+                onSignUpSuccess(s.email)
+            }
+            is AuthState.Error -> {
+                emailError = s.message
+                viewModel.resetState()
+            }
+            else -> Unit
+        }
+    }
+
     fun processSignUp() {
+        nameError = null
+        emailError = null
+        passwordError = null
+        confirmPasswordError = null
         val trimmedEmail = email.trim()
+        when {
+            fullName.isBlank() -> { nameError = "Name cannot be empty"; return }
+            trimmedEmail.isEmpty() -> { emailError = "Email cannot be empty"; return }
+            !Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() -> { emailError = "Use your student email, e.g. firstname.surname@student.umn.ac.id"; return }
+            !STUDENT_EMAIL_REGEX.matches(trimmedEmail) -> {
+                emailError = "Use your student email: firstname.surname@student.umn.ac.id"
+                return
+            }
+            password.length < 6 -> { passwordError = "Password minimal 6 characters"; return }
+            password != confirmPassword -> { confirmPasswordError = "Passwords do not match"; return }
 
-        emailError = when {
-            trimmedEmail.isEmpty() -> "Email tidak boleh kosong"
-            !Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() -> "Format email tidak valid"
-            else -> null
-        }
-        passwordError = when {
-            password.isEmpty() -> "Password tidak boleh kosong"
-            password.length < 6 -> "Password minimal 6 karakter"
-            else -> null
-        }
-        confirmPasswordError = when {
-            confirmPassword.isEmpty() -> "Konfirmasi password tidak boleh kosong"
-            password != confirmPassword -> "Konfirmasi password tidak cocok"
-            else -> null
         }
 
-        // Berhenti jika ada field yang salah (semua error tampil sekaligus)
-        if (emailError != null || passwordError != null || confirmPasswordError != null) return
-
-        if (dbHelper.isEmailExists(trimmedEmail)) {
-            emailError = "Email sudah terdaftar"
-            return
-        }
-
-        if (dbHelper.registerUser(trimmedEmail, password)) {
-            Toast.makeText(context, "Registrasi berhasil! Silakan login.", Toast.LENGTH_SHORT).show()
-            onSignUpSuccess(trimmedEmail)
-        } else {
-            Toast.makeText(context, "Gagal mendaftarkan akun.", Toast.LENGTH_SHORT).show()
-        }
+        viewModel.signUp(trimmedEmail.lowercase(), password, fullName.trim())
     }
 
     Box(
@@ -169,12 +175,36 @@ fun SignUpScreen(
                     }
 
                     OutlinedTextField(
+                        value = fullName,
+                        onValueChange = {
+                            fullName = it
+                            nameError = null
+                        },
+                        label = { Text("Full Name") },
+                        singleLine = true,
+                        isError = nameError != null,
+                        supportingText = { nameError?.let { Text(it) } },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                    )
+
+                    OutlinedTextField(
                         value = email,
                         onValueChange = {
                             email = it
                             emailError = null
                         },
-                        label = { Text("Email Address") },
+                        label = { Text("Student Email") },
+                        placeholder = { Text("firstname.surname@student.umn.ac.id") },
                         singleLine = true,
                         isError = emailError != null,
                         supportingText = { emailError?.let { Text(it) } },
@@ -231,12 +261,13 @@ fun SignUpScreen(
                             focusManager.clearFocus()
                             processSignUp()
                         },
+                        enabled = !isLoading,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp)
                     ) {
-                        Text("REGISTER")
+                        Text(if (isLoading) "LOADING..." else "REGISTER")
                     }
                 }
             }
