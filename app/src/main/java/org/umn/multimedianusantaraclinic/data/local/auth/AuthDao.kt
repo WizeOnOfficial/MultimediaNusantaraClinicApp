@@ -1,0 +1,51 @@
+package org.umn.multimedianusantaraclinic.data.local.auth
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AuthDao {
+    @Transaction
+    @Query("SELECT * FROM auth WHERE id = :userId LIMIT 1")
+    fun observeUserProfile(userId: Int): Flow<UserProfile?>
+
+    @Query("SELECT * FROM auth LIMIT 1")
+    fun observeCurrentAuth(): Flow<Auth?>
+
+    @Upsert
+    suspend fun upsertAuth(auth: Auth)
+
+    @Upsert
+    suspend fun upsertStudentInfo(studentInfo: StudentInfo)
+
+    @Upsert
+    suspend fun upsertAllergy(allergy: Allergy)
+
+    @Upsert
+    suspend fun upsertHealthCondition(healthCondition: HealthCondition)
+
+    @Transaction
+    suspend fun upsertFullProfile(
+        auth: Auth,
+        studentInfo: StudentInfo?,
+        allergy: Allergy?,
+        healthCondition: HealthCondition?
+    ) {
+        upsertAuth(auth)
+        studentInfo?.let { upsertStudentInfo(it) }
+        allergy?.let { upsertAllergy(it) }
+        healthCondition?.let { upsertHealthCondition(it) }
+    }
+
+    @Query("SELECT * FROM allergy WHERE syncStatus != 'SYNCED'")
+    suspend fun getUnsyncedAllergies(): List<Allergy>
+
+    @Query("SELECT * FROM health_condition WHERE syncStatus != 'SYNCED'")
+    suspend fun getUnsyncedHealthConditions(): List<HealthCondition>
+
+    @Query("DELETE FROM auth")
+    suspend fun clearAuth()
+}
