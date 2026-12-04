@@ -95,7 +95,8 @@ fun IntroductionScreen(onFinished: () -> Unit) {
             state = pagerState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
+                .fillMaxWidth(),
+            userScrollEnabled = false
         ) { pageIndex ->
             val page = pages[pageIndex]
             Column(
