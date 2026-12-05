@@ -1,7 +1,5 @@
 package org.umn.multimedianusantaraclinic.ui.screen.graph
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -20,18 +18,18 @@ fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
         composable(route = Screen.Introduction.route) {
             IntroductionScreen(
                 onFinished = {
-                    navController.navigate(Screen.Login.route) {
+                    navController.navigate(Screen.SignIn.route) {
                         popUpTo(Screen.Introduction.route) { inclusive = true }
                     }
                 }
             )
         }
 
-        composable(route = Screen.Login.route) {
+        composable(route = Screen.SignIn.route) {
             LoginScreen(
                 onLoginSuccess = {
                     navController.navigate(Graph.Home.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
+                        popUpTo(Screen.SignIn.route) { inclusive = true }
                     }
                 },
                 onSignUpClick = {
@@ -43,7 +41,7 @@ fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
         composable(route = Screen.SignUp.route) {
             SignUpScreen(
                 onSignUpSuccess = { navController.popBackStack() },
-                onBackToLoginClick = { navController.popBackStack() }
+                onBackToSignInClick = { navController.popBackStack() }
             )
         }
     }

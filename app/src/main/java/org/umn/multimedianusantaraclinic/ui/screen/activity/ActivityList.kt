@@ -44,7 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.umn.multimedianusantaraclinic.data.sampleActivities
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityListItem
-import org.umn.multimedianusantaraclinic.ui.screen.ActivityStatus
+import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme

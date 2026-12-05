@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import org.umn.multimedianusantaraclinic.data.sampleActivities
 import org.umn.multimedianusantaraclinic.notification.ClinicNotificationHelper
+import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import org.umn.multimedianusantaraclinic.ui.theme.Red

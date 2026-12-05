@@ -14,9 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.umn.multimedianusantaraclinic.ui.screen.ActivityStatus
-import org.umn.multimedianusantaraclinic.ui.screen.color
-import org.umn.multimedianusantaraclinic.ui.screen.displayText
+import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
+import org.umn.multimedianusantaraclinic.ui.screen.activity.color
+import org.umn.multimedianusantaraclinic.ui.screen.activity.displayText
 
 @Composable
 fun ActivityDetailHeader(

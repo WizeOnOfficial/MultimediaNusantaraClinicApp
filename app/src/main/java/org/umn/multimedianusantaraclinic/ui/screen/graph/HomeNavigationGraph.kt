@@ -7,7 +7,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import okhttp3.Route
 import org.umn.multimedianusantaraclinic.Graph
 import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.data.defaultActivityDetail
@@ -42,7 +41,7 @@ fun HomeNavigationGraph(
             route = Screen.ActivityDetail.route,
             arguments = listOf(navArgument("activityId") { type = NavType.StringType })
         ) { backStackEntry ->
-            val activityId = backStackEntry.arguments?.getString("activityId")
+            val activityId = backStackEntry.arguments?.getString("activityId") ?: ""
             val detailData = mockActivityDetailMap[activityId] ?: defaultActivityDetail
 
             ActivityDetailsScreen(

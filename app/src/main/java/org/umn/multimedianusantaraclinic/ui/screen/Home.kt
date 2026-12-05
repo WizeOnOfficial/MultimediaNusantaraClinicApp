@@ -8,9 +8,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.umn.multimedianusantaraclinic.ui.component.BottomNavbar
@@ -20,7 +18,7 @@ import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 @Composable
 fun HomeScreen(navController: NavHostController = rememberNavController()) {
     Scaffold(
-        bottomBar = { BottomNavbar(navController = navController) },
+        bottomBar = { BottomNavbar(navController = navController, modifier = Modifier) },
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding()

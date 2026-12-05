@@ -4,10 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-<<<<<<<< HEAD:app/src/main/java/org/umn/multimedianusantaraclinic/ui/component/activity/ProfileCard.kt
-import androidx.compose.foundation.layout.fillMaxHeight
-========
->>>>>>>> 8961757 (feat: integrate profile, settings, and updated dashboard UI):app/src/main/java/org/umn/multimedianusantaraclinic/ui/component/activity/ActivityProfileCard.kt
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,7 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ActivityProfileCard(
+fun ProfileCard(
     title: String,
     name: String,
     userId: String,
