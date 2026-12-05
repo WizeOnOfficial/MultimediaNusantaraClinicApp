@@ -13,6 +13,8 @@ import org.umn.multimedianusantaraclinic.data.defaultActivityDetail
 import org.umn.multimedianusantaraclinic.data.mockActivityDetailMap
 import org.umn.multimedianusantaraclinic.ui.screen.DashboardScreen
 import org.umn.multimedianusantaraclinic.ui.screen.HotlineScreen
+import org.umn.multimedianusantaraclinic.ui.screen.ProfileScreen
+import org.umn.multimedianusantaraclinic.ui.screen.SettingsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityListScreen
 
@@ -26,7 +28,13 @@ fun HomeNavigationGraph(
         startDestination = Screen.Home.route
     ) {
         composable(route = Screen.Home.route) {
-            DashboardScreen()
+            DashboardScreen(
+                onNavigateToRoute = { route ->
+                    navController.navigate(route) {
+                        launchSingleTop = true
+                    }
+                }
+            )
         }
 
         composable(route = Screen.ActivityList.route) {
@@ -52,6 +60,20 @@ fun HomeNavigationGraph(
 
         composable(route = Screen.Hotline.route) {
             HotlineScreen()
+        }
+
+        composable(route = Screen.Profile.route) {
+            ProfileScreen()
+        }
+
+        composable(route = Screen.Settings.route) {
+            SettingsScreen(
+                onLogout = {
+                    navController.navigate(Graph.Auth.route) {
+                        popUpTo(Graph.Home.route) { inclusive = true }
+                    }
+                }
+            )
         }
     }
 }

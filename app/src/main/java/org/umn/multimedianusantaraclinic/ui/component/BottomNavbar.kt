@@ -41,8 +41,8 @@ sealed class BottomNavItem(
     object Home : BottomNavItem(Screen.Home.route, "Home", Icons.Default.Home)
     object Activity : BottomNavItem(Screen.ActivityList.route, "Activity", Icons.Default.History)
     object Hotline : BottomNavItem(Screen.Hotline.route, "Hotline", Icons.Default.Phone)
-    object Profile : BottomNavItem(null, "Profile", Icons.Default.Person)
-    object Settings : BottomNavItem(null, "Settings", Icons.Default.Settings)
+    object Profile : BottomNavItem(Screen.Profile.route, "Profile", Icons.Default.Person)
+    object Settings : BottomNavItem(Screen.Settings.route, "Settings", Icons.Default.Settings)
 }
 
 @Composable
@@ -105,7 +105,7 @@ fun CustomBottomNavbar(
                             icon = item.icon,
                             currentDestination = currentDestination,
                             navController = navController,
-                            modifier = Modifier.weight(1f) // Expands each tab to fill half of the left/right side
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -125,7 +125,7 @@ fun CustomBottomNavbar(
                             icon = item.icon,
                             currentDestination = currentDestination,
                             navController = navController,
-                            modifier = Modifier.weight(1f) // Expands each tab to fill half of the left/right side
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -144,6 +144,9 @@ fun CustomBottomNavbar(
                 .clickable {
                     BottomNavItem.Hotline.route?.let {
                         navController.navigate(it) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                inclusive = false
+                            }
                             launchSingleTop = true
                         }
                     }
@@ -160,14 +163,13 @@ fun CustomBottomNavbar(
     }
 }
 
-// 2. Update NavItem to use the passed modifier and widen the indicator:
 @Composable
 private fun NavItem(
     screen: BottomNavItem,
     icon: ImageVector,
     currentDestination: NavDestination?,
     navController: NavHostController,
-    modifier: Modifier = Modifier // Add modifier parameter
+    modifier: Modifier = Modifier
 ) {
     val isSelected = currentDestination?.hierarchy?.any {
         it.route == screen.route
@@ -176,15 +178,14 @@ private fun NavItem(
     val inactiveColor = Color.Gray
 
     Column(
-        modifier = modifier // Replaces .width(56.dp)
+        modifier = modifier
             .clickable(onClick = {
                 screen.route?.let {
                     navController.navigate(it) {
                         popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
+                            inclusive = false
                         }
                         launchSingleTop = true
-                        restoreState = true
                     }
                 }
             })
@@ -201,8 +202,8 @@ private fun NavItem(
             if (isSelected) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth() // Matches the full tab slot width (~70.dp on standard screens)
-                        .padding(horizontal = 4.dp) // Optional: small breathing room at edges
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
                         .background(activeColor)
