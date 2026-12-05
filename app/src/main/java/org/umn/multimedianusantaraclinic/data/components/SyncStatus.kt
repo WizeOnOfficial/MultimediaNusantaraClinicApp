@@ -1,6 +1,7 @@
 package org.umn.multimedianusantaraclinic.data.components
 
 import androidx.room.TypeConverter
+import org.umn.multimedianusantaraclinic.data.local.auth.ExtraAssistance
 
 enum class SyncStatus {
     SYNCED,
@@ -21,4 +22,10 @@ class Converters {
 
     @TypeConverter
     fun toSyncStatus(value: String): SyncStatus = SyncStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromAssistanceNeeded(value: ExtraAssistance): String = value.name
+
+    @TypeConverter
+    fun toAssistanceNeeded(value: String): ExtraAssistance = ExtraAssistance.valueOf(value)
 }

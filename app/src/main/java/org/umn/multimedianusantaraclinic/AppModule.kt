@@ -13,9 +13,12 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.serializer.KotlinXSerializer
 import io.github.jan.supabase.storage.Storage
 import jakarta.inject.Singleton
+import kotlinx.serialization.json.Json
 import org.umn.multimedianusantaraclinic.data.components.AppDatabase
+import org.umn.multimedianusantaraclinic.data.local.auth.ActivityDetailsDao
 import org.umn.multimedianusantaraclinic.data.local.auth.AuthDao
 
 @Module
@@ -28,7 +31,9 @@ object AppModule {
             context,
             AppDatabase::class.java,
             "mnc_database"
-        ).build()
+        )
+            .fallbackToDestructiveMigration(dropAllTables = true)
+            .build()
     }
 
     @Provides
@@ -41,8 +46,15 @@ object AppModule {
             supabaseUrl = BuildConfig.SUPABASE_URL,
             supabaseKey = BuildConfig.SUPABASE_ANON_KEY
         ) {
+            defaultSerializer = KotlinXSerializer(
+                Json { ignoreUnknownKeys = true }
+            )
+
             install(Postgrest)
-            install(Auth)
+            install(Auth) {
+                autoLoadFromStorage = true
+                alwaysAutoRefresh = true
+            }
             install(Storage)
         }
     }
@@ -51,5 +63,10 @@ object AppModule {
     @Singleton
     fun provideWorkManager(@ApplicationContext context: Context): WorkManager {
         return WorkManager.getInstance(context)
+    }
+
+    @Provides
+    fun provideActivityDetailsDao(database: AppDatabase): ActivityDetailsDao {
+        return database.activityDetailsDao()
     }
 }

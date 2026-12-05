@@ -10,13 +10,15 @@ import org.umn.multimedianusantaraclinic.data.components.SyncStatus
 
 @Entity(tableName = "auth")
 data class Auth(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    @PrimaryKey val id: String,
     val role: String,
     val name: String,
     val email: String,
-    val password: String,
     val phone: String,
     val birth_date: Long,
+    val avatarUrl: String? = null,
+    val pendingAvatarUri: String? = null,
+    val syncStatus: SyncStatus = SyncStatus.SYNCED
 )
 
 @Entity(
@@ -33,10 +35,11 @@ data class Auth(
 )
 data class StudentInfo(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val userId: Int,
+    val userId: String,
     val nim: String,
     val batchYear: Int,
     val major: String,
+    val syncStatus: SyncStatus = SyncStatus.SYNCED
 )
 
 @Entity(
@@ -53,7 +56,7 @@ data class StudentInfo(
 )
 data class Allergy(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val userId: Int,
+    val userId: String,
     val allergy: List<String>,
     val syncStatus: SyncStatus = SyncStatus.SYNCED
 )
@@ -72,7 +75,7 @@ data class Allergy(
 )
 data class HealthCondition(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val userId: Int,
+    val userId: String,
     val healthCondition: List<String>,
     val syncStatus: SyncStatus = SyncStatus.SYNCED
 )

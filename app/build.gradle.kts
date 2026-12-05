@@ -39,11 +39,11 @@ android {
 
         buildConfigField(
             "String", "SUPABASE_URL",
-            "\"${localProperties.getProperty("SUPABASE_URL", "")}\""
+            "\"${localProperties.getProperty("SUPABASE_URL", "https://bsebbxzgrlusflgbqeta.supabase.co")}\""
         )
         buildConfigField(
             "String", "SUPABASE_ANON_KEY",
-            "\"${localProperties.getProperty("SUPABASE_ANON_KEY", "")}\""
+            "\"${localProperties.getProperty("SUPABASE_ANON_KEY", "sb_publishable_0o7SrXnyjf1o-paG075UUA_tINLntYV")}\""
         )
     }
 
@@ -105,4 +105,5 @@ dependencies {
     implementation(libs.supabase.auth)
     implementation(libs.ktor.client.android)
     implementation(libs.supabase.storage)
+    implementation(libs.androidx.hilt.navigation.compose)
 }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 interface AuthDao {
     @Transaction
     @Query("SELECT * FROM auth WHERE id = :userId LIMIT 1")
-    fun observeUserProfile(userId: Int): Flow<UserProfile?>
+    fun observeUserProfile(userId: String): Flow<UserProfile?>
 
     @Query("SELECT * FROM auth LIMIT 1")
     fun observeCurrentAuth(): Flow<Auth?>

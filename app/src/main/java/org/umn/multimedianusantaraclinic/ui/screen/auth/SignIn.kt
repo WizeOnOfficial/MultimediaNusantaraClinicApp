@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
@@ -63,60 +66,42 @@ fun SignInPreview(
     onForgotPasswordClick: () -> Unit = {}
 ) {
     MultimediaNusantaraClinicTheme {
-        SignInScreen(
-            onSignInSuccess = onSignInSuccess,
-            onSignUpClick = onSignUpClick,
-            onForgotPasswordClick = onForgotPasswordClick
-        )
+
     }
 }
 
 @Composable
-fun SignInScreen(
-    onSignInSuccess: (String) -> Unit = {},
-    onSignUpClick: () -> Unit = {},
-    onForgotPasswordClick: () -> Unit = {}
+fun SignInRoute(
+    onNavigateHome: () -> Unit,
+    onNavigateSignUp: () -> Unit,
+    viewModel: SignInVM = hiltViewModel()
 ) {
-    val context = LocalContext.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
 
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
-    var emailError by remember { mutableStateOf<String?>(null) }
-    var passwordError by remember { mutableStateOf<String?>(null) }
-
-    fun processSignIn() {
-        emailError = null
-        passwordError = null
-
-        val trimmedEmail = email.trim()
-
-        when {
-            trimmedEmail.isEmpty() -> {
-                emailError = "Email cannot be empty"
-                return
-            }
-            !Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() -> {
-                emailError = "Email format invalid"
-                return
-            }
-            password.isEmpty() -> {
-                passwordError = "Password cannot be empty"
-                return
-            }
-            password.length < 6 -> {
-                passwordError = "Password minimal 6 characters"
-                return
-            }
-        }
-
-        if (dbHelper.checkUser(trimmedEmail, password)) {
-            onSignInSuccess(trimmedEmail)
-        } else {
-            emailError = "Email or password incorrect. Please try again"
+    LaunchedEffect(currentUser) {
+        if (currentUser != null) {
+            onNavigateHome()
         }
     }
+
+    SignInScreen(
+        uiState = uiState,
+        onSignInClick = { email, password -> viewModel.signIn(email, password) },
+        onFieldChanged = { viewModel.clearMessages() },
+        onNavigateSignUp = onNavigateSignUp
+    )
+}
+
+@Composable
+fun SignInScreen(
+    uiState: SignInUIState,
+    onSignInClick: (email: String, password: String) -> Unit,
+    onFieldChanged: () -> Unit,
+    onNavigateToSignUp: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+
 
     Box(
         modifier = Modifier
