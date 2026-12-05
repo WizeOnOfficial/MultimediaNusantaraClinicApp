@@ -15,9 +15,7 @@ class UserDatabaseHelper(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "MncClinic.db"
-        // Naik dari 1 ke 2 karena format password berubah (plaintext -> hash).
-        // onUpgrade akan membuat ulang tabel pada HP/emulator yang masih punya DB lama.
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
         private const val TABLE_USERS = "users"
         private const val USER_ID = "id"
         private const val USER_EMAIL = "email"
@@ -30,14 +28,24 @@ class UserDatabaseHelper(context: Context) :
             CREATE TABLE $TABLE_USERS (
                 $USER_ID INTEGER PRIMARY KEY AUTOINCREMENT,
                 $USER_EMAIL TEXT UNIQUE NOT NULL,
-                $USER_PASSWORD TEXT NOT NULL
+                $USER_PASSWORD TEXT NOT NULL,
+                role TEXT DEFAULT 'Student',
+                full_name TEXT,
+                major TEXT,
+                batch TEXT,
+                nim TEXT,
+                birth_date TEXT,
+                conditions TEXT,
+                allergies TEXT,
+                emergency_contact TEXT
             )
             """.trimIndent()
         )
-        // Akun default untuk development. Hapus blok ini sebelum aplikasi dirilis.
         val defaultValues = ContentValues().apply {
             put(USER_EMAIL, "admin@gmail.com")
             put(USER_PASSWORD, PasswordHasher.hash("123456"))
+            put("role", "Admin")
+            put("full_name", "System Administrator")
         }
         db.insert(TABLE_USERS, null, defaultValues)
     }
@@ -46,6 +54,7 @@ class UserDatabaseHelper(context: Context) :
         db.execSQL("DROP TABLE IF EXISTS $TABLE_USERS")
         onCreate(db)
     }
+
     fun registerUser(email: String, password: String): Boolean {
         val values = ContentValues().apply {
             put(USER_EMAIL, email.lowercase().trim())
@@ -53,6 +62,7 @@ class UserDatabaseHelper(context: Context) :
         }
         return writableDatabase.insert(TABLE_USERS, null, values) != -1L
     }
+
     fun checkUser(email: String, password: String): Boolean {
         readableDatabase.query(
             TABLE_USERS,
@@ -76,6 +86,37 @@ class UserDatabaseHelper(context: Context) :
         ).use { cursor ->
             return cursor.count > 0
         }
+    }
+
+    fun updateProfile(
+        email: String,
+        role: String,
+        fullName: String,
+        major: String,
+        batch: String,
+        nim: String,
+        birthDate: String,
+        conditions: String,
+        allergies: String,
+        emergencyContact: String
+    ): Boolean {
+        val values = ContentValues().apply {
+            put("role", role)
+            put("full_name", fullName)
+            put("major", major)
+            put("batch", batch)
+            put("nim", nim)
+            put("birth_date", birthDate)
+            put("conditions", conditions)
+            put("allergies", allergies)
+            put("emergency_contact", emergencyContact)
+        }
+        return writableDatabase.update(
+            TABLE_USERS,
+            values,
+            "$USER_EMAIL = ?",
+            arrayOf(email.lowercase().trim())
+        ) > 0
     }
 }
 

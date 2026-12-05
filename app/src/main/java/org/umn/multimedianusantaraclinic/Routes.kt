@@ -10,6 +10,9 @@ sealed class Screen(val route: String, val title: String) {
     object SignUp : Screen("signup", "Sign Up")
     object Profile : Screen("profile", "Profile")
     object Settings : Screen("settings", "Settings")
+    object AccountSetup : Screen("account_setup/{email}", "Account Setup") {
+        fun createRoute(email: String) = "account_setup/$email"
+    }
 
     object ActivityDetail : Screen("activity_detail/{activityId}", "Activity Detail") {
         fun createRoute(activityId: String) = "activity_detail/$activityId"
