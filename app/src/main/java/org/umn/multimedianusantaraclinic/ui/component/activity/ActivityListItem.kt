@@ -114,7 +114,7 @@ fun ActivityListItem(data: ActivityItemData, onItemClick: (String) -> Unit) {
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = "${data.id} • ${data.subCategory}",
+                        text = "${data.id} • ${data.lastUpdated}",
                         style = MaterialTheme.typography.labelMedium,
                         color = Gray,
                     )
@@ -131,43 +131,6 @@ fun ActivityListItem(data: ActivityItemData, onItemClick: (String) -> Unit) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            HorizontalDivider(color = Color(0xFFEEEEEE))
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Last Updated Time
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccessTime,
-                        contentDescription = "Last Updated",
-                        tint = Gray,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = "Last updated",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Gray,
-                    )
-                }
-
-                Text(
-                    text = data.lastUpdated,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
         }
     }
 }

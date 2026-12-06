@@ -9,6 +9,8 @@ import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.ui.screen.auth.IntroductionScreen
 import org.umn.multimedianusantaraclinic.ui.screen.auth.SignInRoute
 import org.umn.multimedianusantaraclinic.ui.screen.auth.SignUpScreen
+import org.umn.multimedianusantaraclinic.ui.screen.auth.LoginScreen
+import org.umn.multimedianusantaraclinic.ui.screen.auth.SignUpScreen
 
 fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
     navigation(
@@ -32,6 +34,21 @@ fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
             SignUpScreen(
                 onSignUpSuccess = { navController.popBackStack() },
                 onBackToSignInClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.AccountSetup.route,
+            arguments = listOf(navArgument("email") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email") ?: "admin@gmail.com"
+            AccountSetupScreen(
+                email = email,
+                onSetupComplete = {
+                    navController.navigate(Graph.Home.route) {
+                        popUpTo(Graph.Auth.route) { inclusive = true }
+                    }
+                }
             )
         }
     }

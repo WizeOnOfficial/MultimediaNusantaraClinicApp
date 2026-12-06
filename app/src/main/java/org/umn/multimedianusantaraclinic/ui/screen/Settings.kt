@@ -6,6 +6,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import org.umn.multimedianusantaraclinic.data.sampleActivities
 import org.umn.multimedianusantaraclinic.notification.ClinicNotificationHelper
+import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import org.umn.multimedianusantaraclinic.ui.theme.Red
@@ -93,174 +96,194 @@ fun SettingsScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .fillMaxSize(),
+//                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // Header (Diselaraskan dengan Home.kt)
             item {
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "Settings",
-                    fontWeight = FontWeight.Black,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+//                        .padding(horizontal = (-16).dp) // cancel out the global screen padding
+                        .height(110.dp)
+                        .background(
+                            color = Color(0xFF338111),
+                            shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                        )
+                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.BottomStart
+                ) {
+                    Text(
+                        text = "Settings",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
             }
 
             // Bagian Akun
             item {
-                SettingsSectionTitle("Account")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                ) {
-                    Column {
-                        SettingsNavigationItem(
-                            icon = Icons.Default.Person,
-                            title = "Personal & Medical Details",
-                            subtitle = "View NIM, blood type, and emergency contact",
-                            onClick = onNavigateToProfile
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        SettingsNavigationItem(
-                            icon = Icons.Default.Lock,
-                            title = "Privacy & Security",
-                            subtitle = "UMN SSO authentication active",
-                            onClick = { }
-                        )
+                Column(modifier = Modifier.padding(horizontal = 16.dp)){
+                    SettingsSectionTitle("Account")
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    ) {
+                        Column {
+                            SettingsNavigationItem(
+                                icon = Icons.Default.Person,
+                                title = "Personal & Medical Details",
+                                subtitle = "View NIM, blood type, and emergency contact",
+                                onClick = onNavigateToProfile
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            SettingsNavigationItem(
+                                icon = Icons.Default.Lock,
+                                title = "Privacy & Security",
+                                subtitle = "UMN SSO authentication active",
+                                onClick = { }
+                            )
+                        }
                     }
                 }
             }
 
             // Bagian Notifikasi
             item {
-                SettingsSectionTitle("Notifications")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                ) {
-                    Column {
-                        SettingsSwitchItem(
-                            icon = Icons.Default.NotificationsActive,
-                            title = "Service & Appointment Alerts",
-                            subtitle = "Instant updates for ongoing clinic requests",
-                            checked = appointmentReminder,
-                            onCheckedChange = { isChecked ->
-                                if (isChecked) {
-                                    executeWithNotificationPermission {
-                                        appointmentReminder = true
-                                        val title = ongoingActivity?.title ?: "Clinic Service Update"
-                                        val desc = ongoingActivity?.description
-                                            ?: "Your clinic appointment reminder is now active."
-                                        ClinicNotificationHelper.showInstantNotification(
-                                            context = context,
-                                            notificationId = 1001,
-                                            title = "UMN Clinic: $title",
-                                            message = desc
-                                        )
+                Column(modifier = Modifier.padding(horizontal = 16.dp)){
+                    SettingsSectionTitle("Notifications")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    ) {
+                        Column {
+                            SettingsSwitchItem(
+                                icon = Icons.Default.NotificationsActive,
+                                title = "Service & Appointment Alerts",
+                                subtitle = "Instant updates for ongoing clinic requests",
+                                checked = appointmentReminder,
+                                onCheckedChange = { isChecked ->
+                                    if (isChecked) {
+                                        executeWithNotificationPermission {
+                                            appointmentReminder = true
+                                            val title = ongoingActivity?.title ?: "Clinic Service Update"
+                                            val desc = ongoingActivity?.description
+                                                ?: "Your clinic appointment reminder is now active."
+                                            ClinicNotificationHelper.showInstantNotification(
+                                                context = context,
+                                                notificationId = 1001,
+                                                title = "UMN Clinic: $title",
+                                                message = desc
+                                            )
+                                        }
+                                    } else {
+                                        appointmentReminder = false
+                                        ClinicNotificationHelper.cancelScheduledNotification(context, 1001)
                                     }
-                                } else {
-                                    appointmentReminder = false
-                                    ClinicNotificationHelper.cancelScheduledNotification(context, 1001)
                                 }
-                            }
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        SettingsSwitchItem(
-                            icon = Icons.Default.Medication,
-                            title = "Prescription Alerts (5s Demo)",
-                            subtitle = "Scheduled reminder for prescribed medicine",
-                            checked = medicineReminder,
-                            onCheckedChange = { isChecked ->
-                                if (isChecked) {
-                                    executeWithNotificationPermission {
-                                        medicineReminder = true
-                                        val medDesc = medicineActivity?.description
-                                            ?: "Time to take your prescribed medicine."
-                                        ClinicNotificationHelper.scheduleNotification(
-                                            context = context,
-                                            notificationId = 1002,
-                                            title = "Prescription Reminder",
-                                            message = medDesc,
-                                            delayMillis = 5000L
-                                        )
-                                        Toast.makeText(
-                                            context,
-                                            "Pengingat obat dijadwalkan muncul dalam 5 detik",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            SettingsSwitchItem(
+                                icon = Icons.Default.Medication,
+                                title = "Prescription Alerts (5s Demo)",
+                                subtitle = "Scheduled reminder for prescribed medicine",
+                                checked = medicineReminder,
+                                onCheckedChange = { isChecked ->
+                                    if (isChecked) {
+                                        executeWithNotificationPermission {
+                                            medicineReminder = true
+                                            val medDesc = medicineActivity?.description
+                                                ?: "Time to take your prescribed medicine."
+                                            ClinicNotificationHelper.scheduleNotification(
+                                                context = context,
+                                                notificationId = 1002,
+                                                title = "Prescription Reminder",
+                                                message = medDesc,
+                                                delayMillis = 5000L
+                                            )
+                                            Toast.makeText(
+                                                context,
+                                                "Pengingat obat dijadwalkan muncul dalam 5 detik",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    } else {
+                                        medicineReminder = false
+                                        ClinicNotificationHelper.cancelScheduledNotification(context, 1002)
                                     }
-                                } else {
-                                    medicineReminder = false
-                                    ClinicNotificationHelper.cancelScheduledNotification(context, 1002)
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
 
             // Bagian Bantuan & Informasi
             item {
-                SettingsSectionTitle("Support & Info")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                ) {
-                    Column {
-                        SettingsNavigationItem(
-                            icon = Icons.AutoMirrored.Filled.HelpOutline,
-                            title = "Clinic Emergency & Help",
-                            subtitle = "Contact Multimedia Nusantara Clinic",
-                            onClick = onNavigateToHotline
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        SettingsNavigationItem(
-                            icon = Icons.Default.Info,
-                            title = "About App",
-                            subtitle = "Version 1.0.0",
-                            onClick = { showAboutDialog = true }
-                        )
+                Column(modifier = Modifier.padding(horizontal = 16.dp)){
+                    SettingsSectionTitle("Support & Info")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    ) {
+                        Column {
+                            SettingsNavigationItem(
+                                icon = Icons.AutoMirrored.Filled.HelpOutline,
+                                title = "Clinic Emergency & Help",
+                                subtitle = "Contact Multimedia Nusantara Clinic",
+                                onClick = onNavigateToHotline
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            SettingsNavigationItem(
+                                icon = Icons.Default.Info,
+                                title = "About App",
+                                subtitle = "Version 1.0.0",
+                                onClick = { showAboutDialog = true }
+                            )
+                        }
                     }
                 }
             }
 
             // Tombol Log Out
             item {
-                Button(
-                    onClick = onLogout,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Red,
-                        contentColor = White
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = "Log Out",
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Log Out")
+                Column(modifier = Modifier.padding(horizontal = 16.dp)){
+                    Button(
+                        onClick = onLogout,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Red,
+                            contentColor = White
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = "Log Out",
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Log Out")
+                    }
                 }
                 Spacer(modifier = Modifier.height(20.dp))
             }

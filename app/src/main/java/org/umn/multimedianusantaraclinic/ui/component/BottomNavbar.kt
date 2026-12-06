@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -23,17 +23,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.ui.theme.Black
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
@@ -91,93 +90,67 @@ fun CustomBottomNavbar(
         modifier = modifier
             .fillMaxWidth()
             .background(Color.Transparent)
-            .height(96.dp),
+            .height(65.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-            color = raisedTonalColor,
-            shadowElevation = 12.dp
+                .height(64.dp),
+            color = Color.White,
+            shadowElevation = 8.dp
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 // Left Tabs
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     leftItems.forEach { item ->
-//                        OLD NAVITEM IMPLEMENTATION
-//                        NavItem(
-//                            icon = item.icon,
-//                            label = item.title,
-//                            isSelected = currentRoute == item.route,
-//                            onClick = {
-//                                item.route?.let { targetRoute ->
-//                                    if (currentRoute != targetRoute) {
-//                                        onNavigateToRoute(targetRoute)
-//                                    }
-//                                }
-//                            }
-//                        )
-
                         NavItem(
                             screen = item,
                             icon = item.icon,
-                            label = item.title,
                             currentDestination = currentDestination,
                             navController = navController,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
 
-                // Center FAB Gap
+                // Center FAB Gap spacer
                 Spacer(modifier = Modifier.width(64.dp))
 
                 // Right Tabs
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     rightItems.forEach { item ->
-//                        OLD NAVITEM IMPLEMENTATION
-//                        NavItem(
-//                            icon = item.icon,
-//                            label = item.title,
-//                            isSelected = currentRoute == item.route,
-//                            onClick = {
-//                                item.route?.let { targetRoute ->
-//                                    if (currentRoute != targetRoute) {
-//                                        onNavigateToRoute(targetRoute)
-//                                    }
-//                                }
-//                            }
-//                        )
-
                         NavItem(
                             screen = item,
                             icon = item.icon,
-                            label = item.title,
                             currentDestination = currentDestination,
                             navController = navController,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
         }
 
-        // Floating Emergency Dial Button
+        // Floating Emergency Dial Button (FAB) overlapping the top edge
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = 8.dp)
+                .offset(y = (-12.dp))
                 .size(64.dp)
                 .shadow(8.dp, CircleShape)
                 .background(Color(0xFFE53935), CircleShape)
@@ -188,14 +161,22 @@ fun CustomBottomNavbar(
                             launchSingleTop = true
                         }
                     }
+                    BottomNavItem.Hotline.route?.let {
+                        navController.navigate(it) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
+                    }
                 },
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = BottomNavItem.Hotline.icon,
-                contentDescription = BottomNavItem.Hotline.title,
-                tint = White,
-                modifier = Modifier.size(32.dp)
+                painter = painterResource(id = R.drawable.e911_avatar),
+                contentDescription = "Hotline",
+                tint = Color.White,
+                modifier = Modifier.size(30.dp)
             )
         }
     }
@@ -205,18 +186,18 @@ fun CustomBottomNavbar(
 private fun NavItem(
     screen: BottomNavItem,
     icon: ImageVector,
-    label: String,
     currentDestination: NavDestination?,
-    navController: NavHostController
+    navController: NavHostController,
+    modifier: Modifier = Modifier
 ) {
     val isSelected = currentDestination?.hierarchy?.any {
         it.route == screen.route
     } == true
-    val activeColor = MaterialTheme.colorScheme.primary
-    val inactiveColor = MaterialTheme.colorScheme.onSurface
+    val activeColor = Color(0xFF338111)
+    val inactiveColor = Color.Gray
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .clickable(onClick = {
                 screen.route?.let {
                     navController.navigate(it) {
@@ -226,23 +207,38 @@ private fun NavItem(
                     }
                 }
             })
-            .widthIn(min = 54.dp)
-            .clip(shape = RoundedCornerShape(32.dp))
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .fillMaxHeight(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Active indicator line at top
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                        .background(activeColor)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
         Icon(
             imageVector = icon,
-            contentDescription = label,
+            contentDescription = screen.title,
             tint = if (isSelected) activeColor else inactiveColor,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(30.dp)
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isSelected) activeColor else inactiveColor
-        )
+
+        Spacer(modifier = Modifier.weight(1f))
     }
 }
 
