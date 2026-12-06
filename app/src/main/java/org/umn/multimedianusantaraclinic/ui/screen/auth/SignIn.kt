@@ -52,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
+import org.umn.multimedianusantaraclinic.data.SessionManager
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
 
@@ -110,6 +111,7 @@ fun LoginScreen(
         }
 
         if (dbHelper.checkUser(trimmedEmail, password)) {
+            SessionManager.saveLoggedInEmail(context, trimmedEmail)
             onLoginSuccess(trimmedEmail)
         } else {
             emailError = "Email or password incorrect. Please try again"

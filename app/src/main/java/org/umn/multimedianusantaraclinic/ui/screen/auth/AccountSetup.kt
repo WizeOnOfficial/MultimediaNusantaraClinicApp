@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.umn.multimedianusantaraclinic.data.SessionManager
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import java.text.SimpleDateFormat
@@ -697,6 +698,7 @@ fun AccountSetupScreen(
                                             allergies = selectedAllergies.joinToString(", "),
                                             emergencyContact = emergencyContact
                                         )
+                                        SessionManager.saveLoggedInEmail(context, email)
                                         onSetupComplete()
                                     }
                                 },

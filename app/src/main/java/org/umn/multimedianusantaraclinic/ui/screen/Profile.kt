@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
 import org.umn.multimedianusantaraclinic.R
+import org.umn.multimedianusantaraclinic.data.SessionManager
+import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import org.umn.multimedianusantaraclinic.ui.theme.White
@@ -59,10 +61,20 @@ fun ProfileScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
+    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val loggedEmail = SessionManager.getLoggedInEmail(context)
+    val profile = remember(loggedEmail) { dbHelper.getUserProfile(loggedEmail) }
+
+    val currentFullName = profile?.fullName?.takeIf { it.isNotBlank() } ?: userName
+    val roleStr = profile?.role ?: userRole
+    val majorStr = profile?.major ?: ""
+    val currentRole = if (roleStr.equals("Staff", ignoreCase = true)) "Staff" else if (majorStr.isNotBlank()) "$majorStr Student" else roleStr
+    val currentEmail = profile?.email?.takeIf { it.isNotBlank() } ?: email
+
     val prefs = remember { context.getSharedPreferences("umn_clinic_profile", Context.MODE_PRIVATE) }
-    var currentAllergies by remember { mutableStateOf(prefs.getString("allergies", allergies) ?: allergies) }
-    var currentConditions by remember { mutableStateOf(prefs.getString("physical_conditions", physicalConditions) ?: physicalConditions) }
-    var currentEmergencyContact by remember { mutableStateOf(prefs.getString("emergency_contact", emergencyContact) ?: emergencyContact) }
+    var currentAllergies by remember { mutableStateOf(profile?.allergies?.takeIf { !it.isNullOrBlank() } ?: prefs.getString("allergies", allergies) ?: allergies) }
+    var currentConditions by remember { mutableStateOf(profile?.conditions?.takeIf { !it.isNullOrBlank() } ?: prefs.getString("physical_conditions", physicalConditions) ?: physicalConditions) }
+    var currentEmergencyContact by remember { mutableStateOf(profile?.emergencyContact?.takeIf { !it.isNullOrBlank() } ?: prefs.getString("emergency_contact", emergencyContact) ?: emergencyContact) }
 
     var showPhotoDialog by remember { mutableStateOf(false) }
     var showEditMedicalDialog by remember { mutableStateOf(false) }
@@ -154,14 +166,14 @@ fun ProfileScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = userName,
+                                text = currentFullName,
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.Black
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = userRole,
+                                text = currentRole,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = Color.Gray
                             )
@@ -226,7 +238,7 @@ fun ProfileScreen(
                                 ProfileInfoRow(
                                     iconRes = R.drawable.mail_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
                                     label = "Email Address",
-                                    value = email
+                                    value = currentEmail
                                 )
                                 HorizontalDivider(color = Color(0xFFF0F0F0))
                                 ProfileInfoRow(
@@ -282,7 +294,7 @@ fun ProfileScreen(
                                 .clip(CircleShape)
                         )
                         Text(
-                            text = userName,
+                            text = currentFullName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -298,29 +310,20 @@ fun ProfileScreen(
                                 )
                             )
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Green40,
-                            contentColor = White
-                        )
+                        colors = ButtonDefaults.buttonColors(containerColor = Green40)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.PhotoLibrary,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
                         Text("Change Photo")
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showPhotoDialog = false }) {
-                        Text("Close")
+                        Text("Close", color = Color.Gray)
                     }
                 }
             )
         }
 
-        // Dialog Edit Medical Information
+        // Dialog Edit Data Medis (Allergies, Conditions, Emergency Contact)
         if (showEditMedicalDialog) {
             var tempAllergies by remember { mutableStateOf(currentAllergies) }
             var tempConditions by remember { mutableStateOf(currentConditions) }
@@ -330,65 +333,65 @@ fun ProfileScreen(
                 onDismissRequest = { showEditMedicalDialog = false },
                 title = {
                     Text(
-                        text = "Edit Account Information",
+                        text = "Edit Medical Information",
                         fontWeight = FontWeight.Bold
                     )
                 },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OutlinedTextField(
                             value = tempAllergies,
                             onValueChange = { tempAllergies = it },
                             label = { Text("Allergies") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
                         )
                         OutlinedTextField(
                             value = tempConditions,
                             onValueChange = { tempConditions = it },
                             label = { Text("Physical Conditions") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
                         )
                         OutlinedTextField(
                             value = tempEmergency,
                             onValueChange = { tempEmergency = it },
                             label = { Text("Emergency Contact") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
                         )
                     }
                 },
                 confirmButton = {
                     Button(
                         onClick = {
-                            currentAllergies = tempAllergies.ifBlank { "None" }
-                            currentConditions = tempConditions.ifBlank { "-" }
-                            currentEmergencyContact = tempEmergency.ifBlank { "-" }
-
+                            currentAllergies = tempAllergies
+                            currentConditions = tempConditions
+                            currentEmergencyContact = tempEmergency
                             prefs.edit()
-                                .putString("allergies", currentAllergies)
-                                .putString("physical_conditions", currentConditions)
-                                .putString("emergency_contact", currentEmergencyContact)
+                                .putString("allergies", tempAllergies)
+                                .putString("physical_conditions", tempConditions)
+                                .putString("emergency_contact", tempEmergency)
                                 .apply()
-
                             showEditMedicalDialog = false
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             coroutineScope.launch {
-                                snackbarHostState.showSnackbar("Information saved")
+                                snackbarHostState.showSnackbar("Medical information updated successfully")
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Green40,
-                            contentColor = White
-                        )
+                        colors = ButtonDefaults.buttonColors(containerColor = Green40)
                     ) {
                         Text("Save")
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showEditMedicalDialog = false }) {
-                        Text("Cancel")
+                        Text("Cancel", color = Color.Gray)
                     }
                 }
             )
@@ -396,67 +399,66 @@ fun ProfileScreen(
     }
 }
 
-private fun saveImageToInternalStorage(context: Context, uri: Uri): Uri? {
-    return try {
-        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
-        val file = File(context.filesDir, "profile_picture_${System.currentTimeMillis()}.jpg")
-
-        context.filesDir.listFiles()?.forEach { existingFile ->
-            if (existingFile.name.startsWith("profile_picture_")) {
-                existingFile.delete()
-            }
-        }
-
-        FileOutputStream(file).use { outputStream ->
-            inputStream.copyTo(outputStream)
-        }
-        inputStream.close()
-        Uri.fromFile(file)
-    } catch (e: Exception) {
-        e.printStackTrace()
-        null
-    }
-}
-
 @Composable
-private fun ProfileInfoRow(
+fun ProfileInfoRow(
     @DrawableRes iconRes: Int,
     label: String,
     value: String
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = label,
-            tint = Green40,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = label,
+                tint = Green40,
+                modifier = Modifier.size(24.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.Black
+                )
+            }
         }
     }
 }
 
-
 @Preview(showBackground = true)
 @Composable
-fun PreviewProfileScreen() {
+fun ProfileScreenPreview() {
     MultimediaNusantaraClinicTheme {
         ProfileScreen()
+    }
+}
+
+private fun saveImageToInternalStorage(context: Context, uri: Uri): Uri? {
+    try {
+        val inputStream = context.contentResolver.openInputStream(uri)
+        val file = File(context.filesDir, "profile_picture_${System.currentTimeMillis()}.jpg")
+        val outputStream = FileOutputStream(file)
+        inputStream?.copyTo(outputStream)
+        inputStream?.close()
+        outputStream.close()
+        return Uri.fromFile(file)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        return null
     }
 }

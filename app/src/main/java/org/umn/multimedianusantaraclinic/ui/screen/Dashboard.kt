@@ -23,11 +23,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
+import org.umn.multimedianusantaraclinic.data.SessionManager
+import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.component.dashboard.DashboardMenuItem
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 
@@ -62,6 +66,14 @@ fun DashboardScreen(
     onNavigateToLogin: () -> Unit = {},
     onNavigateToRoute: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val loggedEmail = SessionManager.getLoggedInEmail(context)
+    val profile = remember(loggedEmail) { dbHelper.getUserProfile(loggedEmail) }
+
+    val fullName = profile?.fullName?.takeIf { it.isNotBlank() } ?: userName
+    val firstName = fullName.trim().split(" ").firstOrNull() ?: userName
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -70,7 +82,6 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Green Header Banner with Search Bar overlapping bottom
             // Green Header Banner with Search Bar overlapping bottom
             item {
                 Box(
@@ -92,7 +103,7 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(start = 20.dp, top = 10.dp)
-                                .height(80.dp) // Keeps aspect ratio instead of forcing a 50x50 square
+                                .height(80.dp)
                         )
 
                         // 2. Bottom-Right Doctors Illustration (Flush with bottom & right edges)
@@ -102,12 +113,12 @@ fun DashboardScreen(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .height(200.dp) // Large enough to overlap behind the search bar
+                                .height(200.dp)
                         )
 
-                        // 3. Middle-Left Greeting Text (Placed after the image so text stays on top if they overlap)
+                        // 3. Middle-Left Greeting Text
                         Text(
-                            text = "Hello,\n$userName!",
+                            text = "Hello,\n$firstName!",
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -126,7 +137,7 @@ fun DashboardScreen(
                             .align(Alignment.BottomCenter)
                             .offset(y = 26.dp)
                             .height(52.dp),
-                        shape = RoundedCornerShape(12.dp), // Matches the mockup's rounded rectangle
+                        shape = RoundedCornerShape(12.dp),
                         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White)
                     ) {

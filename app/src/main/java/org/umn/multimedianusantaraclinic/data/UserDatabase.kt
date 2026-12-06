@@ -22,6 +22,19 @@ class UserDatabaseHelper(context: Context) :
         private const val USER_PASSWORD = "password"
     }
 
+    data class UserProfile(
+        val email: String,
+        val role: String,
+        val fullName: String,
+        val major: String,
+        val batch: String,
+        val nim: String,
+        val birthDate: String,
+        val conditions: String,
+        val allergies: String,
+        val emergencyContact: String
+    )
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -85,6 +98,30 @@ class UserDatabaseHelper(context: Context) :
             null, null, null
         ).use { cursor ->
             return cursor.count > 0
+        }
+    }
+
+    fun getUserProfile(email: String): UserProfile? {
+        readableDatabase.query(
+            TABLE_USERS,
+            arrayOf("email", "role", "full_name", "major", "batch", "nim", "birth_date", "conditions", "allergies", "emergency_contact"),
+            "$USER_EMAIL = ?",
+            arrayOf(email.lowercase().trim()),
+            null, null, null
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            return UserProfile(
+                email = cursor.getString(0) ?: "",
+                role = cursor.getString(1) ?: "Student",
+                fullName = cursor.getString(2) ?: "",
+                major = cursor.getString(3) ?: "",
+                batch = cursor.getString(4) ?: "",
+                nim = cursor.getString(5) ?: "",
+                birthDate = cursor.getString(6) ?: "",
+                conditions = cursor.getString(7) ?: "",
+                allergies = cursor.getString(8) ?: "",
+                emergencyContact = cursor.getString(9) ?: ""
+            )
         }
     }
 

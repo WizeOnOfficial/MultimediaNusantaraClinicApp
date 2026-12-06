@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import org.umn.multimedianusantaraclinic.data.sampleActivities
+import org.umn.multimedianusantaraclinic.data.SessionManager
 import org.umn.multimedianusantaraclinic.notification.ClinicNotificationHelper
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
@@ -266,7 +267,10 @@ fun SettingsScreen(
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)){
                     Button(
-                        onClick = onLogout,
+                        onClick = {
+                            SessionManager.clearSession(context)
+                            onLogout()
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
