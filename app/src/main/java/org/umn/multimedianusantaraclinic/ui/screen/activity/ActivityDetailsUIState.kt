@@ -1,7 +1,5 @@
 package org.umn.multimedianusantaraclinic.ui.screen.activity
 
-
-
 data class ActivityDetailUiModel(
     val id: Int,
     val type: String,

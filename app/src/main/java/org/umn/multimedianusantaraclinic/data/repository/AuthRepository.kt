@@ -10,10 +10,11 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import org.umn.multimedianusantaraclinic.AppSyncWorker
+import org.umn.multimedianusantaraclinic.AppSyncScheduler
 import org.umn.multimedianusantaraclinic.data.components.SyncStatus
 import org.umn.multimedianusantaraclinic.data.local.auth.Allergy
 import org.umn.multimedianusantaraclinic.data.local.auth.Auth
@@ -21,34 +22,62 @@ import org.umn.multimedianusantaraclinic.data.local.auth.AuthDao
 import org.umn.multimedianusantaraclinic.data.local.auth.HealthCondition
 import org.umn.multimedianusantaraclinic.data.local.auth.StudentInfo
 import org.umn.multimedianusantaraclinic.data.local.auth.UserProfile
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Serializable
 data class UserDto(
-    val id: String,
+    @SerialName("user_id") val userId: Int? = null,
+    @SerialName("auth_id") val authId: String,
     val role: String = "Student",
     val name: String = "",
     val email: String = "",
     val phone: String = "",
-    @SerialName("birth_date") val birthDate: Long = 0L,
+    @SerialName("birth_date") val birthDate: String = "2000-01-01",
     @SerialName("avatar_url") val avatarUrl: String? = null
 )
 
 @Serializable
 data class StudentInfoDto(
-    @SerialName("user_id") val userId: String,
+    @SerialName("user_id") val userId: Int,
     val nim: String,
     @SerialName("batch_year") val batchYear: Int,
     val major: String
+)
+
+@Serializable
+data class AllergyLookupDto(
+    @SerialName("allergy_id") val allergyId: Int? = null,
+    @SerialName("allergy_name") val allergyName: String
+)
+
+@Serializable
+data class UserAllergyDto(
+    @SerialName("user_id") val userId: Int,
+    @SerialName("allergy_id") val allergyId: Int
+)
+
+@Serializable
+data class ConditionLookupDto(
+    @SerialName("health_condition_id") val conditionId: Int? = null,
+    @SerialName("health_condition_name") val conditionName: String
+)
+
+@Serializable
+data class UserConditionDto(
+    @SerialName("user_id") val userId: Int,
+    @SerialName("health_condition_id") val conditionId: Int
 )
 
 @Singleton
 class AuthRepository @Inject constructor(
     private val authDao: AuthDao,
     private val supabase: SupabaseClient,
-    private val workManager: WorkManager
+    private val appScheduler: AppSyncScheduler
 ) {
     // Reactive streams: UI updates automatically whenever Room changes
     val currentAuth: Flow<Auth?> = authDao.observeCurrentAuth()
@@ -93,32 +122,47 @@ class AuthRepository @Inject constructor(
         }
 
         val session = supabase.auth.currentSessionOrNull() ?: return false
-        val userId = session.user?.id ?: return false
+        val authUid = session.user?.id ?: return false
 
-        val newUser = UserDto(
-            id = userId,
-            role = "Student",
-            name = name,
-            email = normalizedEmail,
-            phone = phone,
-            birthDate = birthDate
-        )
-        supabase.postgrest.from("users").upsert(newUser)
+        val isoBirthDate = Instant.ofEpochMilli(birthDate)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+            .toString()
+
+        // Upsert into public.users and decode back the generated user_id
+        val insertedUser = supabase.postgrest.from("users")
+            .upsert(
+                UserDto(
+                    authId = authUid,
+                    role = "Student",
+                    name = name,
+                    email = normalizedEmail,
+                    phone = phone,
+                    birthDate = isoBirthDate
+                )
+            ) {
+                onConflict = "auth_id"
+                select()
+            }
+            .decodeSingle<UserDto>()
+
+        val dbUserId = insertedUser.userId
+            ?: throw IllegalStateException("Failed to retrieve generated user_id")
 
         if (studentInfo != null) {
             supabase.postgrest.from("student_info").upsert(
                 StudentInfoDto(
-                    userId = userId,
+                    userId = dbUserId,
                     nim = studentInfo.nim,
                     batchYear = studentInfo.batchYear,
                     major = studentInfo.major
                 )
-            )
+            ) { onConflict = "user_id" }
         }
 
         authDao.upsertFullProfile(
-            auth = newUser.toEntity(),
-            studentInfo = studentInfo?.copy(userId = userId, syncStatus = SyncStatus.SYNCED),
+            auth = insertedUser.toEntity(),
+            studentInfo = studentInfo?.copy(userId = authUid, syncStatus = SyncStatus.SYNCED),
             allergy = null,
             healthCondition = null
         )
@@ -136,7 +180,7 @@ class AuthRepository @Inject constructor(
             syncStatus = SyncStatus.PENDING_UPLOAD
         )
         authDao.upsertAllergy(entity)
-        enqueueProfileSync()
+        appScheduler.enqueueProfileSync()
     }
 
     suspend fun updateHealthConditionsOffline(userId: String, conditions: List<String>) {
@@ -146,24 +190,72 @@ class AuthRepository @Inject constructor(
             syncStatus = SyncStatus.PENDING_UPLOAD
         )
         authDao.upsertHealthCondition(entity)
-        enqueueProfileSync()
+        appScheduler.enqueueProfileSync()
     }
 
     /**
      * Called by AppSyncWorker once NetworkType.CONNECTED is satisfied.
      */
     suspend fun syncPendingChanges() {
+        val authUid = supabase.auth.currentUserOrNull()?.id ?: return
+        val remoteUser = supabase.postgrest.from("users")
+            .select { filter { eq("auth_id", authUid) } }
+            .decodeSingleOrNull<UserDto>() ?: return
+        val dbUserId = remoteUser.userId ?: return
+
+        // 1. Sync unsynced Allergies (Master lookup + user_allergy junction)
         val unsyncedAllergies = authDao.getUnsyncedAllergies()
         for (item in unsyncedAllergies) {
-            // Sync to your Supabase allergy table/junction rows, then mark local row SYNCED
-            // supabase.postgrest.from("user_allergies").upsert(...)
+            val cleanedNames = item.allergy.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            if (cleanedNames.isNotEmpty()) {
+                supabase.postgrest.from("allergy").upsert(
+                    cleanedNames.map { AllergyLookupDto(allergyName = it) }
+                ) { onConflict = "allergy_name" }
+            }
+
+            val allMasterAllergies = supabase.postgrest.from("allergy")
+                .select()
+                .decodeList<AllergyLookupDto>()
+            val matchedIds = allMasterAllergies
+                .filter { it.allergyName in cleanedNames }
+                .mapNotNull { it.allergyId }
+
+            supabase.postgrest.from("user_allergy").delete {
+                filter { eq("user_id", dbUserId) }
+            }
+            if (matchedIds.isNotEmpty()) {
+                supabase.postgrest.from("user_allergy").insert(
+                    matchedIds.map { UserAllergyDto(userId = dbUserId, allergyId = it) }
+                )
+            }
             authDao.upsertAllergy(item.copy(syncStatus = SyncStatus.SYNCED))
         }
 
+        // 2. Sync unsynced Health Conditions (Master lookup + user_health_condition junction)
         val unsyncedConditions = authDao.getUnsyncedHealthConditions()
         for (item in unsyncedConditions) {
-            // Sync to your Supabase health condition table/junction rows, then mark local row SYNCED
-            // supabase.postgrest.from("user_health_conditions").upsert(...)
+            val cleanedNames = item.healthCondition.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            if (cleanedNames.isNotEmpty()) {
+                supabase.postgrest.from("health_condition").upsert(
+                    cleanedNames.map { ConditionLookupDto(conditionName = it) }
+                ) { onConflict = "health_condition_name" }
+            }
+
+            val allMasterConditions = supabase.postgrest.from("health_condition")
+                .select()
+                .decodeList<ConditionLookupDto>()
+            val matchedIds = allMasterConditions
+                .filter { it.conditionName in cleanedNames }
+                .mapNotNull { it.conditionId }
+
+            supabase.postgrest.from("user_health_condition").delete {
+                filter { eq("user_id", dbUserId) }
+            }
+            if (matchedIds.isNotEmpty()) {
+                supabase.postgrest.from("user_health_condition").insert(
+                    matchedIds.map { UserConditionDto(userId = dbUserId, conditionId = it) }
+                )
+            }
             authDao.upsertHealthCondition(item.copy(syncStatus = SyncStatus.SYNCED))
         }
     }
@@ -173,17 +265,43 @@ class AuthRepository @Inject constructor(
         authDao.clearAuth()
     }
 
-    private suspend fun fetchAndCacheProfile(userId: String, fallbackEmail: String) {
+    private suspend fun fetchAndCacheProfile(authUid: String, fallbackEmail: String) {
         val remoteUser = supabase.postgrest.from("users")
-            .select { filter { eq("id", userId) } }
+            .select { filter { eq("auth_id", authUid) } }
             .decodeSingleOrNull<UserDto>()
 
-        val remoteStudent = supabase.postgrest.from("student_info")
-            .select { filter { eq("user_id", userId) } }
-            .decodeSingleOrNull<StudentInfoDto>()
+        val dbUserId = remoteUser?.userId
+
+        val remoteStudent = dbUserId?.let { id ->
+            supabase.postgrest.from("student_info")
+                .select { filter { eq("user_id", id) } }
+                .decodeSingleOrNull<StudentInfoDto>()
+        }
+
+        val allergyEntity = dbUserId?.let { id ->
+            val allergyNames = supabase.postgrest.from("user_allergy")
+                .select(Columns.raw("allergy(allergy_name)")) { filter { eq("user_id", id) } }
+                .decodeList<Map<String, AllergyLookupDto>>()
+                .mapNotNull { it["allergy"]?.allergyName }
+
+            if (allergyNames.isNotEmpty()) {
+                Allergy(userId = authUid, allergy = allergyNames, syncStatus = SyncStatus.SYNCED)
+            } else null
+        }
+
+        val conditionEntity = dbUserId?.let { id ->
+            val conditionNames = supabase.postgrest.from("user_health_condition")
+                .select(Columns.raw("health_condition(health_condition_name)")) { filter { eq("user_id", id) } }
+                .decodeList<Map<String, ConditionLookupDto>>()
+                .mapNotNull { it["health_condition"]?.conditionName }
+
+            if (conditionNames.isNotEmpty()) {
+                HealthCondition(userId = authUid, healthCondition = conditionNames, syncStatus = SyncStatus.SYNCED)
+            } else null
+        }
 
         val authEntity = remoteUser?.toEntity() ?: Auth(
-            id = userId,
+            id = authUid,
             role = "Student",
             name = "",
             email = fallbackEmail,
@@ -195,43 +313,34 @@ class AuthRepository @Inject constructor(
 
         authDao.upsertFullProfile(
             auth = authEntity,
-            studentInfo = remoteStudent?.toEntity(),
-            allergy = null,
-            healthCondition = null
+            studentInfo = remoteStudent?.toEntity(authUid),
+            allergy = allergyEntity,
+            healthCondition = conditionEntity
         )
     }
 
-    private fun enqueueProfileSync() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
 
-        val request = OneTimeWorkRequestBuilder<AppSyncWorker>()
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
-            .build()
-
-        workManager.enqueueUniqueWork(
-            "profile_sync_work",
-            ExistingWorkPolicy.KEEP,
-            request
-        )
-    }
 }
 
-private fun UserDto.toEntity() = Auth(
-    id = id,
-    role = role,
-    name = name,
-    email = email,
-    phone = phone,
-    birth_date = birthDate,
-    avatarUrl = avatarUrl,
-    syncStatus = SyncStatus.SYNCED
-)
+private fun UserDto.toEntity(): Auth {
+    val epochMillis = runCatching {
+        LocalDate.parse(birthDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }.getOrDefault(0L)
 
-private fun StudentInfoDto.toEntity() = StudentInfo(
-    userId = userId,
+    return Auth(
+        id = authId,
+        role = role,
+        name = name,
+        email = email,
+        phone = phone,
+        birth_date = epochMillis,
+        avatarUrl = avatarUrl,
+        syncStatus = SyncStatus.SYNCED
+    )
+}
+
+private fun StudentInfoDto.toEntity(authUid: String) = StudentInfo(
+    userId = authUid,
     nim = nim,
     batchYear = batchYear,
     major = major,

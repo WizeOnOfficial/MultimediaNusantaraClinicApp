@@ -24,6 +24,7 @@ hiltWork = "1.0.0"
 workRuntime = "2.10.0"
 datastoreCore = "1.3.0"
 sqliteKtx = "2.7.1"
+datastorePreferencesCore = "1.3.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -62,6 +63,7 @@ androidx-datastore-core = { group = "androidx.datastore", name = "datastore-core
 supabase-storage = { group = "io.github.jan-tennert.supabase", name = "storage-kt" }
 androidx-sqlite-ktx = { group = "androidx.sqlite", name = "sqlite-ktx", version.ref = "sqliteKtx" }
 androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltExt" }
+androidx-datastore-preferences-core = { group = "androidx.datastore", name = "datastore-preferences-core", version.ref = "datastorePreferencesCore" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

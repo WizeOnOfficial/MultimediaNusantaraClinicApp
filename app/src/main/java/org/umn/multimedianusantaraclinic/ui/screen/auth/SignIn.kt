@@ -1,5 +1,6 @@
 package org.umn.multimedianusantaraclinic.ui.screen.auth
 
+import android.R.attr.shape
 import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,15 +16,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation.Companion.keyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,8 +45,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -74,13 +81,15 @@ fun SignInPreview(
 fun SignInRoute(
     onNavigateHome: () -> Unit,
     onNavigateSignUp: () -> Unit,
+    onNavigateForgotPassword: (() -> Unit)? = null,
     viewModel: SignInVM = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val isSignedIn = currentUser != null
 
-    LaunchedEffect(currentUser) {
-        if (currentUser != null) {
+    LaunchedEffect(isSignedIn) {
+        if (isSignedIn) {
             onNavigateHome()
         }
     }
@@ -89,7 +98,8 @@ fun SignInRoute(
         uiState = uiState,
         onSignInClick = { email, password -> viewModel.signIn(email, password) },
         onFieldChanged = { viewModel.clearMessages() },
-        onNavigateSignUp = onNavigateSignUp
+        onNavigateSignUp = onNavigateSignUp,
+        onForgotPasswordClick = onNavigateForgotPassword
     )
 }
 
@@ -97,14 +107,18 @@ fun SignInRoute(
 fun SignInScreen(
     uiState: SignInUIState,
     onSignInClick: (email: String, password: String) -> Unit,
+    onForgotPasswordClick: (() -> Unit)? = null,
     onFieldChanged: () -> Unit,
-    onNavigateToSignUp: () -> Unit,
+    onNavigateSignUp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var passwordVisible by rememberSaveable() { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
@@ -157,7 +171,7 @@ fun SignInScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = Cyan40,
                             textDecoration = TextDecoration.Underline,
-                            modifier = Modifier.clickable { onSignUpClick() }
+                            modifier = Modifier.clickable(enabled = !uiState.loading) { onNavigateSignUp() }
                         )
                     }
 
@@ -166,15 +180,21 @@ fun SignInScreen(
                         value = email,
                         onValueChange = {
                             email = it
-                            if (emailError != null) emailError = null
+                            onFieldChanged()
                         },
                         label = { Text("Email Address") },
+                        enabled = !uiState.loading,
                         singleLine = true,
-                        isError = emailError != null,
-                        supportingText = { emailError?.let { Text(it) } },
+                        isError = uiState.emailError != null,
+                        supportingText = uiState.emailError?.let { errorMsg ->
+                            { Text(text = errorMsg) }
+                        },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email,
                             imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -187,21 +207,40 @@ fun SignInScreen(
                         value = password,
                         onValueChange = {
                             password = it
-                            if (passwordError != null) passwordError = null
+                            onFieldChanged()
                         },
                         label = { Text("Password") },
+                        enabled = !uiState.loading,
                         singleLine = true,
-                        isError = passwordError != null,
-                        supportingText = { passwordError?.let { Text(it) } },
+                        isError = uiState.passwordError != null,
+                        supportingText = uiState.passwordError?.let { errorMsg ->
+                            { Text(text = errorMsg) }
+                        },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done
                         ),
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                focusManager.clearFocus()
+                                if (!uiState.loading) {
+                                    onSignInClick(email, password)
+                                }
+                            }
+                        ),
+                        visualTransformation =
+                            if (passwordVisible)
+                                VisualTransformation.None
+                            else
+                                PasswordVisualTransformation(),
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
-                                    imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    imageVector =
+                                        if (passwordVisible)
+                                            Icons.Filled.VisibilityOff
+                                        else
+                                            Icons.Filled.Visibility,
                                     contentDescription = "Toggle password visibility"
                                 )
                             }
@@ -212,20 +251,42 @@ fun SignInScreen(
                             .padding(top = 8.dp)
                     )
 
+                    if (uiState.error != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = uiState.error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    if (uiState.info != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = uiState.info,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
                     Text(
                         text = "Forgot Password?",
                         style = MaterialTheme.typography.bodyMedium,
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
                             .padding(top = 8.dp)
-                            .clickable { onForgotPasswordClick() },
+                            .clickable(enabled = !uiState.loading) { onForgotPasswordClick?.invoke() },
                         color = Cyan40
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Button(
-                        onClick = { processSignIn() },
+                        onClick = {
+                            focusManager.clearFocus()
+                            onSignInClick(email, password)
+                        },
+                        enabled = !uiState.loading,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -234,10 +295,18 @@ fun SignInScreen(
                             containerColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
-                        Text(
-                            text = "SIGN IN",
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
+                        if (uiState.loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = "SIGN IN",
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 }
             }

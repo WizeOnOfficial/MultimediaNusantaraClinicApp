@@ -7,34 +7,24 @@ import androidx.navigation.compose.navigation
 import org.umn.multimedianusantaraclinic.Graph
 import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.ui.screen.auth.IntroductionScreen
-import org.umn.multimedianusantaraclinic.ui.screen.auth.SignInScreen
+import org.umn.multimedianusantaraclinic.ui.screen.auth.SignInRoute
 import org.umn.multimedianusantaraclinic.ui.screen.auth.SignUpScreen
 
 fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
     navigation(
         route = Graph.Auth.route,
-        startDestination = Screen.Introduction.route
+        startDestination = Screen.SignIn.route
     ) {
-        composable(route = Screen.Introduction.route) {
-            IntroductionScreen(
-                onFinished = {
-                    navController.navigate(Screen.SignIn.route) {
-                        popUpTo(Screen.Introduction.route) { inclusive = true }
-                    }
-                }
-            )
-        }
-
         composable(route = Screen.SignIn.route) {
-            SignInScreen(
-                onSignInSuccess = {
+            SignInRoute(
+                onNavigateHome = {
                     navController.navigate(Graph.Home.route) {
                         popUpTo(Screen.SignIn.route) { inclusive = true }
                     }
                 },
-                onSignUpClick = {
+                onNavigateSignUp = {
                     navController.navigate(Screen.SignUp.route)
-                }
+                },
             )
         }
 
