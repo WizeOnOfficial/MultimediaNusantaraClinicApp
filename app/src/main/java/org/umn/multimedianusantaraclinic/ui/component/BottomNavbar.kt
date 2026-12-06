@@ -57,7 +57,7 @@ fun BottomNavbar(navController: NavHostController, modifier: Modifier) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination
 
-    val screensWithBottomNavbar = screens.any { it.route == currentRoute?.route }
+    val screensWithBottomNavbar = screens.any { it.route == currentRoute?.route } || currentRoute?.route == Screen.MedicineCatalog.route
     if (screensWithBottomNavbar) {
         CustomBottomNavbar(navController, currentRoute, modifier)
     }

@@ -17,6 +17,9 @@ import org.umn.multimedianusantaraclinic.ui.screen.ProfileScreen
 import org.umn.multimedianusantaraclinic.ui.screen.SettingsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityListScreen
+import org.umn.multimedianusantaraclinic.ui.screen.medicine.MedicineCatalogScreen
+import org.umn.multimedianusantaraclinic.ui.screen.medicine.MedicineDetailScreen
+import org.umn.multimedianusantaraclinic.ui.screen.medicine.ShoppingCartScreen
 
 @Composable
 fun HomeNavigationGraph(
@@ -60,6 +63,45 @@ fun HomeNavigationGraph(
 
         composable(route = Screen.Hotline.route) {
             HotlineScreen()
+        }
+
+        composable(route = Screen.MedicineCatalog.route) {
+            MedicineCatalogScreen(
+                navController = navController,
+                onItemClick = { medicineId ->
+                    navController.navigate(Screen.MedicineDetail.createRoute(medicineId))
+                },
+                onCartClick = {
+                    navController.navigate(Screen.ShoppingCart.route)
+                }
+            )
+        }
+
+        composable(
+            route = Screen.MedicineDetail.route,
+            arguments = listOf(navArgument("medicineId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val medicineId = backStackEntry.arguments?.getString("medicineId") ?: "med_1"
+            MedicineDetailScreen(
+                medicineId = medicineId,
+                navController = navController,
+                onBackClick = { navController.popBackStack() },
+                onCartClick = { navController.navigate(Screen.ShoppingCart.route) }
+            )
+        }
+
+        composable(route = Screen.ShoppingCart.route) {
+            ShoppingCartScreen(
+                navController = navController,
+                onBackClick = { navController.popBackStack() },
+                onAddItemsClick = { navController.popBackStack() },
+                onRequestOrder = {
+                    navController.popBackStack()
+                    navController.navigate(Screen.ActivityList.route) {
+                        popUpTo(Screen.Home.route) { inclusive = false }
+                    }
+                }
+            )
         }
 
         composable(route = Screen.Profile.route) {

@@ -47,7 +47,7 @@ data class DashboardItemData(
 
 val dashboardItems = listOf(
     DashboardItemData("wheelchair", "Wheelchair Assistance", R.drawable.wheelchair_icon, null),
-    DashboardItemData("medicine", "Request Medicine", R.drawable.medicine_request_icon, null),
+    DashboardItemData("medicine", "Request Medicine", R.drawable.medicine_request_icon, Screen.MedicineCatalog.route),
     DashboardItemData("misconduct", "Report Misconduct", R.drawable.report_misconduct_icon, null),
     DashboardItemData("appointment", "Medical Checkup", R.drawable.medical_checkup_icon, null),
     DashboardItemData("absence", "Leave of Absence", R.drawable.class_absence_icon, null),
