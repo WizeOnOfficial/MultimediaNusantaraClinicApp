@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,9 +101,9 @@ fun AccountSetupScreen(
                     3 -> "What major are you studying for as a Student of Universitas Multimedia Nusantara?"
                     4 -> "What batch are you in as a Student of Universitas Multimedia Nusantara?"
                     5 -> "What is your NIM as a Student of Universitas Multimedia Nusantara?"
-                    6 -> "When is your Birth Date?"
+                    6 -> "Please enter in your Birth Date."
                     7 -> "Setting up your Account! Please select the Body Conditions you currently have."
-                    8 -> "We're almost there! Please select the Allergies you have right now."
+                    8 -> "We're almost there! Please select the Allergies you currently have."
                     9 -> "One last thing! Please enter your emergency contact for emergency purposes."
                     else -> ""
                 }
@@ -185,12 +187,31 @@ fun AccountSetupScreen(
                         }
                     }
                     3 -> {
-                        // Major: Search & Select Input
+                        // Major: Search & Select Input (max 3 results visible, scrollable)
                         val majors = listOf(
-                            "Informatics", "Information Systems", "Visual Communication Design",
-                            "Accounting", "Management", "Electrical Engineering", "Civil Engineering",
-                            "Architecture", "Journalism", "Public Relations", "Film & Television"
+                            // Faculty of Engineering & Informatics
+                            "Informatics",
+                            "Artificial Intelligence",
+                            "Information Systems",
+                            "Computer Engineering",
+                            "Electrical Engineering",
+                            "Engineering Physics",
+
+                            // Faculty of Business
+                            "Management",
+                            "Accounting",
+                            "Hospitality (D3)",
+
+                            // Faculty of Communication
+                            "Strategic Communication",
+                            "Digital Journalism",
+
+                            // Faculty of Art & Design
+                            "Visual Communication Design",
+                            "Architecture",
+                            "Film & Animation"
                         )
+
                         var expanded by remember { mutableStateOf(false) }
                         val filteredMajors = majors.filter { it.contains(major, ignoreCase = true) }
 
@@ -210,13 +231,14 @@ fun AccountSetupScreen(
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .menuAnchor(),
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
                                     singleLine = true
                                 )
 
                                 ExposedDropdownMenu(
                                     expanded = expanded && filteredMajors.isNotEmpty(),
-                                    onDismissRequest = { expanded = false }
+                                    onDismissRequest = { expanded = false },
+                                    modifier = Modifier.heightIn(max = 320.dp)
                                 ) {
                                     filteredMajors.forEach { option ->
                                         DropdownMenuItem(
@@ -264,13 +286,14 @@ fun AccountSetupScreen(
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .menuAnchor(),
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
                                     singleLine = true
                                 )
 
                                 ExposedDropdownMenu(
                                     expanded = expanded,
-                                    onDismissRequest = { expanded = false }
+                                    onDismissRequest = { expanded = false },
+                                    modifier = Modifier.heightIn(max = 320.dp)
                                 ) {
                                     batches.forEach { year ->
                                         DropdownMenuItem(
@@ -341,20 +364,56 @@ fun AccountSetupScreen(
                         }
                     }
                     6 -> {
-                        // Birth Date: Calendar Select Input
+                        // Birth Date: Calendar Component (Material 3 DatePicker / DatePickerDialog)
+                        var showDatePicker by remember { mutableStateOf(false) }
+                        val datePickerState = rememberDatePickerState()
+
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(24.dp)
                         ) {
                             OutlinedTextField(
                                 value = birthDate,
-                                onValueChange = { birthDate = it },
-                                placeholder = { Text("DD/MM/YYYY") },
-                                trailingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+                                onValueChange = {},
+                                readOnly = true,
+                                placeholder = { Text("Select your Birth Date") },
+                                trailingIcon = {
+                                    IconButton(onClick = { showDatePicker = true }) {
+                                        Icon(Icons.Default.CalendarMonth, contentDescription = "Select Date")
+                                    }
+                                },
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showDatePicker = true },
                                 singleLine = true
                             )
+
+                            if (showDatePicker) {
+                                DatePickerDialog(
+                                    onDismissRequest = { showDatePicker = false },
+                                    confirmButton = {
+                                        TextButton(
+                                            onClick = {
+                                                datePickerState.selectedDateMillis?.let { millis ->
+                                                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                                                    birthDate = formatter.format(Date(millis))
+                                                }
+                                                showDatePicker = false
+                                            }
+                                        ) {
+                                            Text("OK")
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { showDatePicker = false }) {
+                                            Text("Cancel")
+                                        }
+                                    }
+                                ) {
+                                    DatePicker(state = datePickerState)
+                                }
+                            }
 
                             Button(
                                 onClick = { if (birthDate.isNotBlank()) step++ },
@@ -369,24 +428,100 @@ fun AccountSetupScreen(
                         }
                     }
                     7 -> {
-                        // Conditions: Search & Select Input
-                        val availableConditions = listOf("Diabetes", "Cholesterol", "Hypertension", "Asthma", "Heart Disease", "Epilepsy")
-                        val filteredConditions = availableConditions.filter { it.contains(bodyConditionsSearch, ignoreCase = true) }
+                        // Conditions: Search & Select Input using Dropdown with max 3 visible results & scrollable
+                        val availableConditions = listOf(
+                            // Metabolic & Cardiovascular
+                            "Diabetes",
+                            "Prediabetes",
+                            "Hypertension",
+                            "Hypotension",
+                            "Cholesterol",
+                            "Heart Disease",
+                            "Arrhythmia",
+                            "Stroke History",
+                            "Thyroid Disorder",
+
+                            // Respiratory
+                            "Asthma",
+                            "Allergic Rhinitis",
+                            "Sinusitis",
+                            "Bronchitis",
+                            "COPD",
+                            "Sleep Apnea",
+
+                            // Gastrointestinal
+                            "Gastritis",
+                            "GERD (Acid Reflux)",
+                            "IBS (Irritable Bowel Syndrome)",
+                            "Peptic Ulcer",
+                            "Fatty Liver Disease",
+
+                            // Neurological & Mental Health
+                            "Migraine",
+                            "Epilepsy",
+                            "Vertigo",
+                            "Insomnia",
+                            "Anxiety",
+                            "Depression",
+
+                            // Musculoskeletal, Blood & Other
+                            "Arthritis",
+                            "Gout",
+                            "Osteoporosis",
+                            "Back Pain",
+                            "Anemia",
+                            "Kidney Disease",
+                            "Eczema",
+                            "Psoriasis"
+                        )
+
+                        var expanded by remember { mutableStateOf(false) }
+                        val filteredConditions = availableConditions.filter {
+                            it.contains(bodyConditionsSearch, ignoreCase = true) && !selectedConditions.contains(it)
+                        }
 
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            OutlinedTextField(
-                                value = bodyConditionsSearch,
-                                onValueChange = { bodyConditionsSearch = it },
-                                placeholder = { Text("Search Conditions") },
-                                trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
+                            ExposedDropdownMenuBox(
+                                expanded = expanded && bodyConditionsSearch.isNotBlank() && filteredConditions.isNotEmpty(),
+                                onExpandedChange = { expanded = !expanded }
+                            ) {
+                                OutlinedTextField(
+                                    value = bodyConditionsSearch,
+                                    onValueChange = {
+                                        bodyConditionsSearch = it
+                                        expanded = it.isNotBlank()
+                                    },
+                                    placeholder = { Text("Search & Select Conditions") },
+                                    trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                                    singleLine = true
+                                )
 
+                                ExposedDropdownMenu(
+                                    expanded = expanded && bodyConditionsSearch.isNotBlank() && filteredConditions.isNotEmpty(),
+                                    onDismissRequest = { expanded = false },
+                                    modifier = Modifier.heightIn(max = 160.dp) // Shows ~3 results, scrollable
+                                ) {
+                                    filteredConditions.forEach { cond ->
+                                        DropdownMenuItem(
+                                            text = { Text(cond) },
+                                            onClick = {
+                                                selectedConditions.add(cond)
+                                                bodyConditionsSearch = ""
+                                                expanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Selected chips display
                             if (selectedConditions.isNotEmpty()) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -398,21 +533,6 @@ fun AccountSetupScreen(
                                             label = { Text(cond) }
                                         )
                                     }
-                                }
-                            }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                filteredConditions.forEach { cond ->
-                                    val isSelected = selectedConditions.contains(cond)
-                                    FilterChip(
-                                        selected = isSelected,
-                                        onClick = {
-                                            if (isSelected) selectedConditions.remove(cond)
-                                            else selectedConditions.add(cond)
-                                        },
-                                        label = { Text(cond) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
                                 }
                             }
 
@@ -431,23 +551,89 @@ fun AccountSetupScreen(
                         }
                     }
                     8 -> {
-                        // Allergies: Search & Select Input
-                        val availableAllergies = listOf("Peanuts", "Fish", "Dairy", "Eggs", "Shellfish", "Soy", "Gluten", "Dust")
-                        val filteredAllergies = availableAllergies.filter { it.contains(allergiesSearch, ignoreCase = true) }
+                        // Allergies: Search & Select Input using Dropdown with max 3 visible results & scrollable
+                        val availableAllergies = listOf(
+                            // Food Allergies
+                            "Peanuts",
+                            "Tree Nuts",
+                            "Dairy",
+                            "Eggs",
+                            "Fish",
+                            "Shellfish",
+                            "Soy",
+                            "Gluten",
+                            "Wheat",
+                            "Sesame",
+                            "Corn",
+                            "Mustard",
+                            "Sulfites",
+
+                            // Medication & Medical Allergies
+                            "Antibiotics",
+                            "Penicillin",
+                            "Sulfa Drugs",
+                            "NSAIDs",
+                            "Aspirin",
+                            "Ibuprofen",
+                            "Local Anesthetics",
+                            "Contrast Dye",
+                            "Latex",
+
+                            // Environmental & Insect Allergies
+                            "Dust",
+                            "Dust Mites",
+                            "Pollen",
+                            "Mold",
+                            "Pet Dander",
+                            "Cockroaches",
+                            "Insect Stings",
+                            "Bee Venom"
+                        )
+                        var expanded by remember { mutableStateOf(false) }
+                        val filteredAllergies = availableAllergies.filter {
+                            it.contains(allergiesSearch, ignoreCase = true) && !selectedAllergies.contains(it)
+                        }
 
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            OutlinedTextField(
-                                value = allergiesSearch,
-                                onValueChange = { allergiesSearch = it },
-                                placeholder = { Text("Search Allergies") },
-                                trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
+                            ExposedDropdownMenuBox(
+                                expanded = expanded && allergiesSearch.isNotBlank() && filteredAllergies.isNotEmpty(),
+                                onExpandedChange = { expanded = !expanded }
+                            ) {
+                                OutlinedTextField(
+                                    value = allergiesSearch,
+                                    onValueChange = {
+                                        allergiesSearch = it
+                                        expanded = it.isNotBlank()
+                                    },
+                                    placeholder = { Text("Search & Select Allergies") },
+                                    trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                                    singleLine = true
+                                )
+
+                                ExposedDropdownMenu(
+                                    expanded = expanded && allergiesSearch.isNotBlank() && filteredAllergies.isNotEmpty(),
+                                    onDismissRequest = { expanded = false },
+                                    modifier = Modifier.heightIn(max = 160.dp) // Shows ~3 results, scrollable
+                                ) {
+                                    filteredAllergies.forEach { allergy ->
+                                        DropdownMenuItem(
+                                            text = { Text(allergy) },
+                                            onClick = {
+                                                selectedAllergies.add(allergy)
+                                                allergiesSearch = ""
+                                                expanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
 
                             if (selectedAllergies.isNotEmpty()) {
                                 Row(
@@ -460,21 +646,6 @@ fun AccountSetupScreen(
                                             label = { Text(allergy) }
                                         )
                                     }
-                                }
-                            }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                filteredAllergies.forEach { allergy ->
-                                    val isSelected = selectedAllergies.contains(allergy)
-                                    FilterChip(
-                                        selected = isSelected,
-                                        onClick = {
-                                            if (isSelected) selectedAllergies.remove(allergy)
-                                            else selectedAllergies.add(allergy)
-                                        },
-                                        label = { Text(allergy) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
                                 }
                             }
 
@@ -554,8 +725,8 @@ fun AccountSetupScreen(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFE0E0E0))
-//                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                        .background(Color(0xFFE0E0E0)),
+//                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     repeat(totalSteps) { index ->
                         val active = index < step
