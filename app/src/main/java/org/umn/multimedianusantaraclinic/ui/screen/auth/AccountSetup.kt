@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,7 +32,18 @@ fun AccountSetupScreen(
     onSetupComplete: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val isPreview = LocalInspectionMode.current
+    val dbHelper = remember(context, isPreview) {
+        if (!isPreview) {
+            try {
+                UserDatabaseHelper(context)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
 
     var step by remember { mutableIntStateOf(1) }
     var role by remember { mutableStateOf("") } // "Student" or "Staff"
@@ -686,7 +698,7 @@ fun AccountSetupScreen(
                             Button(
                                 onClick = {
                                     if (emergencyContact.isNotBlank()) {
-                                        dbHelper.updateProfile(
+                                        dbHelper?.updateProfile(
                                             email = email,
                                             role = role,
                                             fullName = fullName,

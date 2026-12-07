@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -77,7 +78,18 @@ fun LoginScreen(
     onForgotPasswordClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val isPreview = LocalInspectionMode.current
+    val dbHelper = remember(context, isPreview) {
+        if (!isPreview) {
+            try {
+                UserDatabaseHelper(context)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
 
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -110,7 +122,7 @@ fun LoginScreen(
             }
         }
 
-        if (dbHelper.checkUser(trimmedEmail, password)) {
+        if (isPreview || dbHelper?.checkUser(trimmedEmail, password) == true) {
             SessionManager.saveLoggedInEmail(context, trimmedEmail)
             onLoginSuccess(trimmedEmail)
         } else {

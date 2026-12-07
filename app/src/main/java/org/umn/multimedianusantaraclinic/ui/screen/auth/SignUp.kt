@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +66,18 @@ fun SignUpScreen(
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val isPreview = LocalInspectionMode.current
+    val dbHelper = remember(context, isPreview) {
+        if (!isPreview) {
+            try {
+                UserDatabaseHelper(context)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
 
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -97,12 +109,12 @@ fun SignUpScreen(
         // Berhenti jika ada field yang salah (semua error tampil sekaligus)
         if (emailError != null || passwordError != null || confirmPasswordError != null) return
 
-        if (dbHelper.isEmailExists(trimmedEmail)) {
+        if (!isPreview && dbHelper?.isEmailExists(trimmedEmail) == true) {
             emailError = "Email sudah terdaftar"
             return
         }
 
-        if (dbHelper.registerUser(trimmedEmail, password)) {
+        if (isPreview || dbHelper?.registerUser(trimmedEmail, password) == true) {
             Toast.makeText(context, "Registrasi berhasil! Silakan sign in.", Toast.LENGTH_SHORT).show()
             onSignUpSuccess(trimmedEmail)
         } else {

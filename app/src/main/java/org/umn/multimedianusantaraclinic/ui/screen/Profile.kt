@@ -1,12 +1,19 @@
 package org.umn.multimedianusantaraclinic.ui.screen
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,10 +35,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
 import org.umn.multimedianusantaraclinic.R
@@ -39,7 +50,6 @@ import org.umn.multimedianusantaraclinic.data.SessionManager
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
-import org.umn.multimedianusantaraclinic.ui.theme.White
 import java.io.File
 import java.io.FileOutputStream
 
@@ -61,9 +71,39 @@ fun ProfileScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
-    val loggedEmail = SessionManager.getLoggedInEmail(context)
-    val profile = remember(loggedEmail) { dbHelper.getUserProfile(loggedEmail) }
+    val isPreview = LocalInspectionMode.current
+
+    val dbHelper = remember(context, isPreview) {
+        if (!isPreview) {
+            try {
+                UserDatabaseHelper(context)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+    val loggedEmail = if (!isPreview) {
+        try {
+            SessionManager.getLoggedInEmail(context)
+        } catch (_: Exception) {
+            ""
+        }
+    } else {
+        ""
+    }
+    val profile = remember(loggedEmail, dbHelper) {
+        if (dbHelper != null && loggedEmail.isNotBlank()) {
+            try {
+                dbHelper.getUserProfile(loggedEmail)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
 
     val currentFullName = profile?.fullName?.takeIf { it.isNotBlank() } ?: userName
     val roleStr = profile?.role ?: userRole
@@ -71,13 +111,31 @@ fun ProfileScreen(
     val currentRole = if (roleStr.equals("Staff", ignoreCase = true)) "Staff" else if (majorStr.isNotBlank()) "$majorStr Student" else roleStr
     val currentEmail = profile?.email?.takeIf { it.isNotBlank() } ?: email
 
-    val prefs = remember { context.getSharedPreferences("umn_clinic_profile", Context.MODE_PRIVATE) }
-    var currentAllergies by remember { mutableStateOf(profile?.allergies?.takeIf { !it.isNullOrBlank() } ?: prefs.getString("allergies", allergies) ?: allergies) }
-    var currentConditions by remember { mutableStateOf(profile?.conditions?.takeIf { !it.isNullOrBlank() } ?: prefs.getString("physical_conditions", physicalConditions) ?: physicalConditions) }
-    var currentEmergencyContact by remember { mutableStateOf(profile?.emergencyContact?.takeIf { !it.isNullOrBlank() } ?: prefs.getString("emergency_contact", emergencyContact) ?: emergencyContact) }
+    val prefs = remember(context, isPreview) {
+        if (!isPreview) {
+            try {
+                context.getSharedPreferences("umn_clinic_profile", Context.MODE_PRIVATE)
+            } catch (e: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+
+    var localProfileUri by remember {
+        mutableStateOf(
+            prefs?.getString("profile_image_uri", null)?.let { Uri.parse(it) } ?: profileImageUri
+        )
+    }
+
+    var currentAllergies by remember { mutableStateOf(profile?.allergies?.takeIf { !it.isNullOrBlank() } ?: prefs?.getString("allergies", allergies) ?: allergies) }
+    var currentConditions by remember { mutableStateOf(profile?.conditions?.takeIf { !it.isNullOrBlank() } ?: prefs?.getString("physical_conditions", physicalConditions) ?: physicalConditions) }
+    var currentEmergencyContact by remember { mutableStateOf(profile?.emergencyContact?.takeIf { !it.isNullOrBlank() } ?: prefs?.getString("emergency_contact", emergencyContact) ?: emergencyContact) }
 
     var showPhotoDialog by remember { mutableStateOf(false) }
     var showEditMedicalDialog by remember { mutableStateOf(false) }
+    var showCamera by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -85,6 +143,8 @@ fun ProfileScreen(
         if (uri != null) {
             val savedUri = saveImageToInternalStorage(context, uri)
             if (savedUri != null) {
+                localProfileUri = savedUri
+                prefs?.edit()?.putString("profile_image_uri", savedUri.toString())?.apply()
                 onProfileImageChange(savedUri)
                 showPhotoDialog = false
                 coroutineScope.launch {
@@ -94,8 +154,37 @@ fun ProfileScreen(
         }
     }
 
-    val profilePainter = if (profileImageUri != null) {
-        rememberAsyncImagePainter(model = profileImageUri)
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            showPhotoDialog = false
+            showCamera = true
+        } else {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar("Camera permission is required")
+            }
+        }
+    }
+
+    if (showCamera) {
+        CameraXCaptureScreen(
+            onImageCaptured = { savedUri ->
+                localProfileUri = savedUri
+                prefs?.edit()?.putString("profile_image_uri", savedUri.toString())?.apply()
+                onProfileImageChange(savedUri)
+                showCamera = false
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Profile picture updated via CameraX")
+                }
+            },
+            onClose = { showCamera = false }
+        )
+        return
+    }
+
+    val profilePainter = if (localProfileUri != null) {
+        rememberAsyncImagePainter(model = localProfileUri)
     } else {
         rememberVectorPainter(Icons.Default.AccountCircle)
     }
@@ -301,23 +390,39 @@ fun ProfileScreen(
                     }
                 },
                 confirmButton = {
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(
-                                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                                )
-                            )
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Green40)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Change Photo")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showPhotoDialog = false }) {
-                        Text("Close", color = Color.Gray)
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                    )
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Green40),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Pick from Gallery")
+                        }
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                    showPhotoDialog = false
+                                    showCamera = true
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Green40),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Take Photo (CameraX)")
+                        }
                     }
                 }
             )
@@ -374,11 +479,11 @@ fun ProfileScreen(
                             currentAllergies = tempAllergies
                             currentConditions = tempConditions
                             currentEmergencyContact = tempEmergency
-                            prefs.edit()
-                                .putString("allergies", tempAllergies)
-                                .putString("physical_conditions", tempConditions)
-                                .putString("emergency_contact", tempEmergency)
-                                .apply()
+                            prefs?.edit()
+                                ?.putString("allergies", tempAllergies)
+                                ?.putString("physical_conditions", tempConditions)
+                                ?.putString("emergency_contact", tempEmergency)
+                                ?.apply()
                             showEditMedicalDialog = false
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar("Medical information updated successfully")
@@ -394,6 +499,98 @@ fun ProfileScreen(
                         Text("Cancel", color = Color.Gray)
                     }
                 }
+            )
+        }
+    }
+}
+
+@Composable
+fun CameraXCaptureScreen(
+    onImageCaptured: (Uri) -> Unit,
+    onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+    var imageCapture: ImageCapture? by remember { mutableStateOf(null) }
+
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                val previewView = PreviewView(ctx)
+                val cameraProvider = cameraProviderFuture.get()
+                val preview = androidx.camera.core.Preview.Builder().build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
+                }
+                imageCapture = ImageCapture.Builder().build()
+                val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+
+                try {
+                    cameraProvider.unbindAll()
+                    cameraProvider.bindToLifecycle(
+                        lifecycleOwner,
+                        cameraSelector,
+                        preview,
+                        imageCapture
+                    )
+                } catch (exc: Exception) {
+                    exc.printStackTrace()
+                }
+                previewView
+            }
+        )
+
+        // Capture Button
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 48.dp)
+        ) {
+            Button(
+                onClick = {
+                    val capture = imageCapture ?: return@Button
+                    val photoFile = File(context.filesDir, "profile_picture_${System.currentTimeMillis()}.jpg")
+                    val outputOptions = ImageCapture.OutputFileOptions.Builder(photoFile).build()
+                    capture.takePicture(
+                        outputOptions,
+                        ContextCompat.getMainExecutor(context),
+                        object : ImageCapture.OnImageSavedCallback {
+                            override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                                val savedUri = Uri.fromFile(photoFile)
+                                onImageCaptured(savedUri)
+                            }
+                            override fun onError(exception: ImageCaptureException) {
+                                exception.printStackTrace()
+                            }
+                        }
+                    )
+                },
+                shape = CircleShape,
+                modifier = Modifier.size(72.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF338111))
+                )
+            }
+        }
+
+        // Close Button
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp)
+                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Close Camera",
+                tint = Color.White
             )
         }
     }

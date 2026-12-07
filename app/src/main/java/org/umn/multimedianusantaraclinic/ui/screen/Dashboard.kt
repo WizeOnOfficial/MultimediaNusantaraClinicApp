@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,9 +68,38 @@ fun DashboardScreen(
     onNavigateToRoute: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
-    val loggedEmail = SessionManager.getLoggedInEmail(context)
-    val profile = remember(loggedEmail) { dbHelper.getUserProfile(loggedEmail) }
+    val isPreview = LocalInspectionMode.current
+    val dbHelper = remember(context, isPreview) {
+        if (!isPreview) {
+            try {
+                UserDatabaseHelper(context)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+    val loggedEmail = if (!isPreview) {
+        try {
+            SessionManager.getLoggedInEmail(context)
+        } catch (_: Exception) {
+            ""
+        }
+    } else {
+        ""
+    }
+    val profile = remember(loggedEmail, dbHelper) {
+        if (dbHelper != null && loggedEmail.isNotBlank()) {
+            try {
+                dbHelper.getUserProfile(loggedEmail)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
 
     val fullName = profile?.fullName?.takeIf { it.isNotBlank() } ?: userName
     val firstName = fullName.trim().split(" ").firstOrNull() ?: userName
