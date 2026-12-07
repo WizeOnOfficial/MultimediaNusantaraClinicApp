@@ -18,6 +18,16 @@ sealed class Screen(val route: String, val title: String) {
         fun createRoute(activityId: String) = "activity_detail/$activityId"
     }
 
+    object WheelchairAssistance : Screen("wheelchair_assistance", "Wheelchair Assistance")
+    object ReportMisconduct : Screen("report_misconduct", "Report Misconduct")
+    object LeaveOfAbsence : Screen("leave_of_absence", "Leave of Absence")
+    object MedicalAppointment : Screen("medical_appointment", "Medical Appointment")
+    object MedicToolCatalog : Screen("medic_tool_catalog", "Medic Tool Catalog")
+    object MedicToolCheckout : Screen("medic_tool_checkout/{toolId}", "Medic Tool Checkout") {
+        fun createRoute(toolId: String) = "medic_tool_checkout/$toolId"
+    }
+    object MedicalServiceRequest : Screen("medical_service_request", "Medical Service Request")
+
     object MedicineCatalog : Screen("medicine_catalog", "Request Medicine")
     object MedicineDetail : Screen("medicine_detail/{medicineId}", "Medicine Detail") {
         fun createRoute(medicineId: String) = "medicine_detail/$medicineId"

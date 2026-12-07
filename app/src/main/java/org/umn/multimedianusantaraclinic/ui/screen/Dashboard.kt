@@ -50,14 +50,14 @@ data class DashboardItemData(
 )
 
 val dashboardItems = listOf(
-    DashboardItemData("wheelchair", "Wheelchair Assistance", R.drawable.wheelchair_icon, null),
+    DashboardItemData("wheelchair", "Wheelchair Assistance", R.drawable.wheelchair_icon, Screen.WheelchairAssistance.route),
     DashboardItemData("medicine", "Request Medicine", R.drawable.medicine_request_icon, Screen.MedicineCatalog.route),
-    DashboardItemData("misconduct", "Report Misconduct", R.drawable.report_misconduct_icon, null),
-    DashboardItemData("appointment", "Medical Checkup", R.drawable.medical_checkup_icon, null),
-    DashboardItemData("absence", "Leave of Absence", R.drawable.class_absence_icon, null),
-    DashboardItemData("service", "Medical Service", R.drawable.medical_service_request_icon, null),
-    DashboardItemData("tools", "Request Medic Tool", R.drawable.medical_tool_icon, null),
-    DashboardItemData("all", "View All", R.drawable.viewall, null)
+    DashboardItemData("misconduct", "Report Misconduct", R.drawable.report_misconduct_icon, Screen.ReportMisconduct.route),
+    DashboardItemData("appointment", "Medical Checkup", R.drawable.medical_checkup_icon, Screen.MedicalAppointment.route),
+    DashboardItemData("absence", "Leave of Absence", R.drawable.class_absence_icon, Screen.LeaveOfAbsence.route),
+    DashboardItemData("service", "Medical Service", R.drawable.medical_service_request_icon, Screen.MedicalServiceRequest.route),
+    DashboardItemData("tools", "Request Medic Tool", R.drawable.medical_tool_icon, Screen.MedicToolCatalog.route),
+    DashboardItemData("all", "View All", R.drawable.viewall, Screen.ActivityList.route)
 )
 
 @Composable
