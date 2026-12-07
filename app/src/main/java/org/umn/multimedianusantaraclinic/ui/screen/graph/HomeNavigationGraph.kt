@@ -151,8 +151,6 @@ fun HomeNavigationGraph(
                 }
             )
         }
-    }
-}
 
         composable(route = Screen.MedicineCatalog.route) {
             MedicineCatalogScreen(
@@ -188,20 +186,6 @@ fun HomeNavigationGraph(
                     navController.popBackStack()
                     navController.navigate(Screen.ActivityList.route) {
                         popUpTo(Screen.Home.route) { inclusive = false }
-                    }
-                }
-            )
-        }
-
-        composable(route = Screen.Profile.route) {
-            ProfileScreen()
-        }
-
-        composable(route = Screen.Settings.route) {
-            SettingsScreen(
-                onLogout = {
-                    navController.navigate(Graph.Auth.route) {
-                        popUpTo(Graph.Home.route) { inclusive = true }
                     }
                 }
             )

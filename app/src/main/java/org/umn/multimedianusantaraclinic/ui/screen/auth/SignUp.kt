@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -25,6 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonDefaults.buttonColors
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,65 +58,56 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 
 @Composable
-fun SignUpScreen(
-    onSignUpSuccess: (String) -> Unit = {},
-    onBackToSignInClick: () -> Unit = {}
+fun SignUpRoute(
+    onNavigateToCompleteProfile: (email: String) -> Unit,
+    onBackToSignInClick: () -> Unit,
+    viewModel: SignUpVM = hiltViewModel()
 ) {
-    val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-
-    var emailError by remember { mutableStateOf<String?>(null) }
-    var passwordError by remember { mutableStateOf<String?>(null) }
-    var confirmPasswordError by remember { mutableStateOf<String?>(null) }
-
-    fun processSignUp() {
-        val trimmedEmail = email.trim()
-
-        emailError = when {
-            trimmedEmail.isEmpty() -> "Email tidak boleh kosong"
-            !Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() -> "Format email tidak valid"
-            else -> null
-        }
-        passwordError = when {
-            password.isEmpty() -> "Password tidak boleh kosong"
-            password.length < 6 -> "Password minimal 6 karakter"
-            else -> null
-        }
-        confirmPasswordError = when {
-            confirmPassword.isEmpty() -> "Konfirmasi password tidak boleh kosong"
-            password != confirmPassword -> "Konfirmasi password tidak cocok"
-            else -> null
-        }
-
-        // Berhenti jika ada field yang salah (semua error tampil sekaligus)
-        if (emailError != null || passwordError != null || confirmPasswordError != null) return
-
-        if (dbHelper.isEmailExists(trimmedEmail)) {
-            emailError = "Email sudah terdaftar"
-            return
-        }
-
-        if (dbHelper.registerUser(trimmedEmail, password)) {
-            Toast.makeText(context, "Registrasi berhasil! Silakan sign in.", Toast.LENGTH_SHORT).show()
-            onSignUpSuccess(trimmedEmail)
-        } else {
-            Toast.makeText(context, "Gagal mendaftarkan akun.", Toast.LENGTH_SHORT).show()
+    LaunchedEffect(uiState.isSignUpComplete) {
+        if (uiState.isSignUpComplete) {
+            viewModel.consumeNavigation()
+            onNavigateToCompleteProfile(uiState.registeredEmail)
         }
     }
 
+    SignUpScreen(
+        uiState = uiState,
+        onSignUpClick = { email, password, confirm ->
+            viewModel.signUp(email, password, confirm)
+        },
+        onFieldChanged = { viewModel.clearMessages() },
+        onBackToSignInClick = onBackToSignInClick
+    )
+}
+
+@Composable
+fun SignUpScreen(
+    uiState: SignUpUIState,
+    onSignUpClick: (email: String, password: String, confirmPassword: String) -> Unit,
+    onFieldChanged: () -> Unit,
+    onBackToSignInClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val focusManager = LocalFocusManager.current
+
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var confirmPasswordVisible by rememberSaveable { mutableStateOf(false) }
+
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
@@ -167,7 +163,9 @@ fun SignUpScreen(
                             color = Cyan40,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { onBackToSignInClick() }
+                            modifier = Modifier.clickable(enabled = !uiState.loading) {
+                                onBackToSignInClick()
+                            }
                         )
                     }
 
@@ -175,12 +173,13 @@ fun SignUpScreen(
                         value = email,
                         onValueChange = {
                             email = it
-                            emailError = null
+                            onFieldChanged()
                         },
                         label = { Text("Email Address") },
                         singleLine = true,
-                        isError = emailError != null,
-                        supportingText = { emailError?.let { Text(it) } },
+                        enabled = !uiState.loading,
+                        isError = uiState.emailError != null,
+                        supportingText = uiState.emailError?.let { { Text(it) } },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email,
                             imeAction = ImeAction.Next
@@ -194,52 +193,153 @@ fun SignUpScreen(
                             .padding(top = 16.dp)
                     )
 
-                    PasswordField(
+                    // Password Field
+                    OutlinedTextField(
                         value = password,
                         onValueChange = {
                             password = it
-                            passwordError = null
+                            onFieldChanged()
                         },
-                        label = "Password",
-                        error = passwordError,
-                        imeAction = ImeAction.Next,
-                        onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
+                        label = { Text("Password") },
+                        enabled = !uiState.loading,
+                        singleLine = true,
+                        isError = uiState.passwordError != null,
+                        supportingText = uiState.passwordError?.let { errorMsg ->
+                            { Text(text = errorMsg) }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
+                        visualTransformation = if (passwordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                Icon(
+                                    imageVector = if (passwordVisible) {
+                                        Icons.Filled.VisibilityOff
+                                    } else {
+                                        Icons.Filled.Visibility
+                                    },
+                                    contentDescription = if (passwordVisible) {
+                                        "Hide password"
+                                    } else {
+                                        "Show password"
+                                    }
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp)
                     )
 
-                    PasswordField(
+                    // Confirm Password Field
+                    OutlinedTextField(
                         value = confirmPassword,
                         onValueChange = {
                             confirmPassword = it
-                            confirmPasswordError = null
+                            onFieldChanged()
                         },
-                        label = "Confirm Password",
-                        error = confirmPasswordError,
-                        imeAction = ImeAction.Done,
-                        onImeAction = {
-                            focusManager.clearFocus()
-                            processSignUp()
+                        label = { Text("Confirm Password") },
+                        enabled = !uiState.loading,
+                        singleLine = true,
+                        isError = uiState.confirmPasswordError != null,
+                        supportingText = uiState.confirmPasswordError?.let { errorMsg ->
+                            { Text(text = errorMsg) }
                         },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                focusManager.clearFocus()
+                                if (!uiState.loading) {
+                                    onSignUpClick(email, password, confirmPassword)
+                                }
+                            }
+                        ),
+                        visualTransformation = if (confirmPasswordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
+                                Icon(
+                                    imageVector = if (confirmPasswordVisible) {
+                                        Icons.Filled.VisibilityOff
+                                    } else {
+                                        Icons.Filled.Visibility
+                                    },
+                                    contentDescription = if (confirmPasswordVisible) {
+                                        "Hide confirm password"
+                                    } else {
+                                        "Show confirm password"
+                                    }
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp)
                     )
+
+                    if (uiState.error != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = uiState.error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    if (uiState.info != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = uiState.info,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Button(
                         onClick = {
                             focusManager.clearFocus()
-                            processSignUp()
+                            onSignUpClick(email, password, confirmPassword)
                         },
+                        enabled = !uiState.loading,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(56.dp),
+                        colors = buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        )
                     ) {
-                        Text("REGISTER")
+                        if (uiState.loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = "REGISTER",
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 }
             }
@@ -247,60 +347,10 @@ fun SignUpScreen(
     }
 }
 
-/** Text field password dengan tombol tampil/sembunyikan. */
-@Composable
-private fun PasswordField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    error: String?,
-    imeAction: ImeAction,
-    onImeAction: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var visible by remember { mutableStateOf(false) }
-
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        isError = error != null,
-        supportingText = { error?.let { Text(it) } },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = imeAction
-        ),
-        keyboardActions = KeyboardActions(
-            onNext = { onImeAction() },
-            onDone = { onImeAction() }
-        ),
-        visualTransformation = if (visible) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
-        trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
-                Icon(
-                    imageVector = if (visible) {
-                        Icons.Filled.VisibilityOff
-                    } else {
-                        Icons.Filled.Visibility
-                    },
-                    contentDescription = "Tampilkan atau sembunyikan password"
-                )
-            }
-        },
-        shape = RoundedCornerShape(12.dp),
-        modifier = modifier
-    )
-}
-
 @Preview(showBackground = true)
 @Composable
 fun SignUpScreenPreview() {
     MultimediaNusantaraClinicTheme {
-        SignUpScreen()
+
     }
 }

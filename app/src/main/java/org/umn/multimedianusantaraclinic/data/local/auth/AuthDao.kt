@@ -48,4 +48,23 @@ interface AuthDao {
 
     @Query("DELETE FROM auth")
     suspend fun clearAuth()
+
+    // ACCOUNT SETUP
+    @Query("SELECT * FROM allergy_catalog ORDER BY name ASC")
+    fun observeAllergies(): Flow<List<AllergyCatalog>>
+
+    @Query("SELECT * FROM health_condition_catalog ORDER BY name ASC")
+    fun observeHealthConditions(): Flow<List<HealthConditionCatalog>>
+
+    @Query("SELECT * FROM major_catalog ORDER BY name ASC")
+    fun observeMajors(): Flow<List<MajorCatalog>>
+
+    @Upsert
+    suspend fun upsertAllergies(items: List<AllergyCatalog>)
+
+    @Upsert
+    suspend fun upsertHealthConditions(items: List<HealthConditionCatalog>)
+
+    @Upsert
+    suspend fun upsertMajors(items: List<MajorCatalog>)
 }

@@ -101,3 +101,22 @@ data class UserProfile(
     )
     val healthCondition: HealthCondition?
 )
+
+// ACCOUNT SETUP
+@Entity(tableName = "allergy_catalog")
+data class AllergyCatalog(
+    @PrimaryKey val name: String,
+    val remoteId: Int? = null
+)
+
+@Entity(tableName = "health_condition_catalog")
+data class HealthConditionCatalog(
+    @PrimaryKey val name: String,
+    val remoteId: Int? = null
+)
+
+@Entity(tableName = "major_catalog")
+data class MajorCatalog(
+    @PrimaryKey val name: String,
+    val faculty: String = ""
+)

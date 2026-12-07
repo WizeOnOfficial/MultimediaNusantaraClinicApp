@@ -2,14 +2,17 @@ package org.umn.multimedianusantaraclinic.ui.screen.graph
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
+import androidx.navigation.navArgument
 import org.umn.multimedianusantaraclinic.Graph
 import org.umn.multimedianusantaraclinic.Screen
+import org.umn.multimedianusantaraclinic.ui.screen.auth.AccountSetupScreen
 import org.umn.multimedianusantaraclinic.ui.screen.auth.IntroductionScreen
 import org.umn.multimedianusantaraclinic.ui.screen.auth.SignInRoute
+import org.umn.multimedianusantaraclinic.ui.screen.auth.SignUpRoute
 import org.umn.multimedianusantaraclinic.ui.screen.auth.SignUpScreen
-import org.umn.multimedianusantaraclinic.ui.screen.auth.LoginScreen
 import org.umn.multimedianusantaraclinic.ui.screen.auth.SignUpScreen
 
 fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
@@ -22,18 +25,26 @@ fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
                 onNavigateHome = {
                     navController.navigate(Graph.Home.route) {
                         popUpTo(Screen.SignIn.route) { inclusive = true }
+                        launchSingleTop = true
                     }
                 },
                 onNavigateSignUp = {
-                    navController.navigate(Screen.SignUp.route)
+                    navController.navigate(Screen.SignUp.route) {
+                        launchSingleTop = true
+                    }
                 },
             )
         }
 
         composable(route = Screen.SignUp.route) {
-            SignUpScreen(
-                onSignUpSuccess = { navController.popBackStack() },
-                onBackToSignInClick = { navController.popBackStack() }
+            SignUpRoute(
+                onNavigateToCompleteProfile = { email ->
+                    navController.navigate(Screen.AccountSetup.createRoute(email)) {
+                        popUpTo(Screen.SignUp.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onBackToSignInClick = { navController.popBackStack() },
             )
         }
 
@@ -47,6 +58,7 @@ fun NavGraphBuilder.authNavigationGraph(navController: NavHostController) {
                 onSetupComplete = {
                     navController.navigate(Graph.Home.route) {
                         popUpTo(Graph.Auth.route) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
             )

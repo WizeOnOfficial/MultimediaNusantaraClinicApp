@@ -1,15 +1,12 @@
 package org.umn.multimedianusantaraclinic.ui.component
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -35,6 +32,7 @@ import androidx.navigation.compose.rememberNavController
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.ui.theme.Black
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import org.umn.multimedianusantaraclinic.ui.theme.White
 
@@ -90,14 +88,14 @@ fun CustomBottomNavbar(
         modifier = modifier
             .fillMaxWidth()
             .background(Color.Transparent)
-            .height(65.dp),
+            .height(64.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp),
-            color = Color.White,
+            color = White,
             shadowElevation = 8.dp
         ) {
             Row(
@@ -173,10 +171,10 @@ fun CustomBottomNavbar(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.e911_avatar),
-                contentDescription = "Hotline",
-                tint = Color.White,
-                modifier = Modifier.size(30.dp)
+                imageVector = BottomNavItem.Hotline.icon,
+                contentDescription = BottomNavItem.Hotline.title,
+                tint = White,
+                modifier = Modifier.size(32.dp)
             )
         }
     }
@@ -193,8 +191,8 @@ private fun NavItem(
     val isSelected = currentDestination?.hierarchy?.any {
         it.route == screen.route
     } == true
-    val activeColor = Color(0xFF338111)
-    val inactiveColor = Color.Gray
+    val activeColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = Gray
 
     Column(
         modifier = modifier
@@ -235,7 +233,7 @@ private fun NavItem(
             imageVector = icon,
             contentDescription = screen.title,
             tint = if (isSelected) activeColor else inactiveColor,
-            modifier = Modifier.size(30.dp)
+            modifier = Modifier.size(28.dp)
         )
 
         Spacer(modifier = Modifier.weight(1f))

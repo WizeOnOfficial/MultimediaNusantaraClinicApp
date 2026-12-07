@@ -1,5 +1,6 @@
 package org.umn.multimedianusantaraclinic.ui.screen.auth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,10 +19,52 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import java.text.SimpleDateFormat
 import java.util.*
+
+@Composable
+fun AccountSetupRoute(
+    email: String,
+    onSetupComplete: () -> Unit,
+    viewModel: AccountSetupVM = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.isSetupComplete) {
+        if (uiState.isSetupComplete) {
+            viewModel.consumeNavigation()
+            onSetupComplete()
+        }
+    }
+
+    // Intercept system back button so Step > 1 goes back one wizard step instead of exiting
+    BackHandler(enabled = uiState.step > 1 && !uiState.isSubmitting) {
+        viewModel.previousStep()
+    }
+
+    AccountSetupScreen(
+        uiState = uiState,
+        onSelectRole = viewModel::selectRole,
+        onNameChanged = viewModel::onNameChanged,
+        onMajorChanged = viewModel::onMajorChanged,
+        onBatchYearChanged = viewModel::onBatchYearChanged,
+        onNimChanged = viewModel::onNimChanged,
+        onBirthDateSelected = viewModel::onBirthDateSelected,
+        onConditionSearchChanged = viewModel::onConditionSearchChanged,
+        onAddCondition = viewModel::addCondition,
+        onRemoveCondition = viewModel::removeCondition,
+        onAllergySearchChanged = viewModel::onAllergySearchChanged,
+        onAddAllergy = viewModel::addAllergy,
+        onRemoveAllergy = viewModel::removeAllergy,
+        onPhoneChanged = viewModel::onPhoneChanged,
+        onNextStep = viewModel::nextStep,
+        onSubmit = { viewModel.submitAccountSetup(fallbackEmail = email) }
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

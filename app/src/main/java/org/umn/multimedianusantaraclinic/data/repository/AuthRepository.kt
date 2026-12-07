@@ -12,14 +12,18 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.umn.multimedianusantaraclinic.AppSyncScheduler
 import org.umn.multimedianusantaraclinic.data.components.SyncStatus
 import org.umn.multimedianusantaraclinic.data.local.auth.Allergy
+import org.umn.multimedianusantaraclinic.data.local.auth.AllergyCatalog
 import org.umn.multimedianusantaraclinic.data.local.auth.Auth
 import org.umn.multimedianusantaraclinic.data.local.auth.AuthDao
 import org.umn.multimedianusantaraclinic.data.local.auth.HealthCondition
+import org.umn.multimedianusantaraclinic.data.local.auth.HealthConditionCatalog
+import org.umn.multimedianusantaraclinic.data.local.auth.MajorCatalog
 import org.umn.multimedianusantaraclinic.data.local.auth.StudentInfo
 import org.umn.multimedianusantaraclinic.data.local.auth.UserProfile
 import java.time.Instant
@@ -319,7 +323,170 @@ class AuthRepository @Inject constructor(
         )
     }
 
+    // ACCOUNT SETUP
 
+    // ACCOUNT SETUP
+
+    suspend fun refreshReferenceCatalogs() {
+        // 1. Seed default UMN majors locally so offline first-run never has an empty dropdown
+        val defaultMajors = listOf(
+            MajorCatalog("Informatics", "Faculty of Engineering & Informatics"),
+            MajorCatalog("Artificial Intelligence", "Faculty of Engineering & Informatics"),
+            MajorCatalog("Information Systems", "Faculty of Engineering & Informatics"),
+            MajorCatalog("Computer Engineering", "Faculty of Engineering & Informatics"),
+            MajorCatalog("Electrical Engineering", "Faculty of Engineering & Informatics"),
+            MajorCatalog("Engineering Physics", "Faculty of Engineering & Informatics"),
+            MajorCatalog("Management", "Faculty of Business"),
+            MajorCatalog("Accounting", "Faculty of Business"),
+            MajorCatalog("Hospitality (D3)", "Faculty of Business"),
+            MajorCatalog("Strategic Communication", "Faculty of Communication"),
+            MajorCatalog("Digital Journalism", "Faculty of Communication"),
+            MajorCatalog("Visual Communication Design", "Faculty of Art & Design"),
+            MajorCatalog("Architecture", "Faculty of Art & Design"),
+            MajorCatalog("Film & Animation", "Faculty of Art & Design")
+        )
+
+        authDao.upsertMajors(defaultMajors)
+
+        // 2. Pull master allergy & health_condition rows from Supabase and cache in Room
+        runCatching {
+            val remoteAllergies = supabase.postgrest.from("allergy")
+                .select()
+                .decodeList<AllergyLookupDto>()
+                .map { AllergyCatalog(name = it.allergyName, remoteId = it.allergyId) }
+            if (remoteAllergies.isNotEmpty()) {
+                authDao.upsertAllergies(remoteAllergies)
+            }
+        }
+
+        runCatching {
+            val remoteConditions = supabase.postgrest.from("health_condition")
+                .select()
+                .decodeList<ConditionLookupDto>()
+                .map { HealthConditionCatalog(name = it.conditionName, remoteId = it.conditionId) }
+            if (remoteConditions.isNotEmpty()) {
+                authDao.upsertHealthConditions(remoteConditions)
+            }
+        }
+    }
+
+    suspend fun completeAccountSetup(
+        fallbackEmail: String,
+        role: String,
+        name: String,
+        phone: String,
+        birthDateMillis: Long,
+        major: String,
+        batchYear: Int?,
+        nim: String,
+        selectedConditions: List<String>,
+        selectedAllergies: List<String>
+    ) {
+        val existingAuth = authDao.observeCurrentAuth().first()
+        val authUid = supabase.auth.currentUserOrNull()?.id
+            ?: existingAuth?.id
+            ?: throw IllegalStateException("No authenticated session found. Please sign in again.")
+
+        val resolvedEmail = existingAuth?.email?.ifBlank { fallbackEmail } ?: fallbackEmail
+        val isStudent = role.equals("Student", ignoreCase = true)
+
+        val authEntity = Auth(
+            id = authUid,
+            role = role,
+            name = name.trim(),
+            email = resolvedEmail,
+            phone = phone.trim(),
+            birth_date = birthDateMillis,
+            avatarUrl = existingAuth?.avatarUrl,
+            syncStatus = SyncStatus.PENDING_UPLOAD
+        )
+
+        val studentEntity = if (isStudent && batchYear != null) {
+            StudentInfo(
+                userId = authUid,
+                nim = nim.trim(),
+                batchYear = batchYear,
+                major = major.trim(),
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            )
+        } else null
+
+        val allergyEntity = if (selectedAllergies.isNotEmpty()) {
+            Allergy(
+                userId = authUid,
+                allergy = selectedAllergies,
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            )
+        } else null
+
+        val conditionEntity = if (selectedConditions.isNotEmpty()) {
+            HealthCondition(
+                userId = authUid,
+                healthCondition = selectedConditions,
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            )
+        } else null
+
+        // 1. Offline-first atomic save to Room
+        authDao.upsertFullProfile(
+            auth = authEntity,
+            studentInfo = studentEntity,
+            allergy = allergyEntity,
+            healthCondition = conditionEntity
+        )
+
+        // 2. Try syncing immediately to Supabase; on network failure, queue WorkManager
+        try {
+            val isoBirthDate = Instant.ofEpochMilli(birthDateMillis)
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .toString()
+
+            val upsertedUser = supabase.postgrest.from("users")
+                .upsert(
+                    UserDto(
+                        authId = authUid,
+                        role = role,
+                        name = name.trim(),
+                        email = resolvedEmail,
+                        phone = phone.trim(),
+                        birthDate = isoBirthDate,
+                        avatarUrl = existingAuth?.avatarUrl
+                    )
+                ) {
+                    onConflict = "auth_id"
+                    select()
+                }
+                .decodeSingle<UserDto>()
+
+            val dbUserId = upsertedUser.userId
+                ?: throw IllegalStateException("Missing generated user_id from Supabase")
+
+            if (studentEntity != null) {
+                supabase.postgrest.from("student_info").upsert(
+                    StudentInfoDto(
+                        userId = dbUserId,
+                        nim = studentEntity.nim,
+                        batchYear = studentEntity.batchYear,
+                        major = studentEntity.major
+                    )
+                ) { onConflict = "user_id" }
+            }
+
+            // Sync lookup + junction tables (user_allergy & user_health_condition)
+            syncPendingChanges()
+
+            authDao.upsertFullProfile(
+                auth = authEntity.copy(syncStatus = SyncStatus.SYNCED),
+                studentInfo = studentEntity?.copy(syncStatus = SyncStatus.SYNCED),
+                allergy = allergyEntity?.copy(syncStatus = SyncStatus.SYNCED),
+                healthCondition = conditionEntity?.copy(syncStatus = SyncStatus.SYNCED)
+            )
+        } catch (e: Exception) {
+            // Offline or transient error: data is safely in Room and will sync automatically when online
+            appScheduler.enqueueProfileSync()
+        }
+    }
 }
 
 private fun UserDto.toEntity(): Auth {
