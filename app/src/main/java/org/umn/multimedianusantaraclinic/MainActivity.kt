@@ -36,18 +36,21 @@ import org.umn.multimedianusantaraclinic.ui.screen.SplashScreen
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import org.umn.multimedianusantaraclinic.data.SetupStorage
 import org.umn.multimedianusantaraclinic.data.defaultActivityDetail
 import org.umn.multimedianusantaraclinic.data.mockActivityDetailMap
 import org.umn.multimedianusantaraclinic.ui.component.CustomBottomNavbar
 import org.umn.multimedianusantaraclinic.ui.screen.ActivityDetailsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.HomeScreen
 import org.umn.multimedianusantaraclinic.ui.screen.Login
+import org.umn.multimedianusantaraclinic.ui.screen.SetupScreen
 import org.umn.multimedianusantaraclinic.ui.screen.SignUpScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        SetupStorage.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             MultimediaNusantaraClinicTheme {
@@ -113,8 +116,20 @@ fun MainAppContent(modifier: Modifier = Modifier) {
                 }) {
                 SplashScreen(
                     onTimeout = {
-                        navController.navigate(Screen.Login.route) {
+                        val destination =
+                            if (SetupStorage.isSetupDone()) Screen.Login.route else Screen.SetupScreen.route
+                        navController.navigate(destination) {
                             popUpTo(Screen.SplashScreen.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.SetupScreen.route) {
+                SetupScreen(
+                    onFinished = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.SetupScreen.route) { inclusive = true }
                         }
                     }
                 )
@@ -139,7 +154,11 @@ fun MainAppContent(modifier: Modifier = Modifier) {
                     fadeIn(animationSpec = tween(600))
                 }) {
                 SignUpScreen(
-                    onSignUpSuccess = { navController.popBackStack() },
+                    onSignUpSuccess = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
                     onBackToLoginClick = { navController.popBackStack() }
                 )
             }
