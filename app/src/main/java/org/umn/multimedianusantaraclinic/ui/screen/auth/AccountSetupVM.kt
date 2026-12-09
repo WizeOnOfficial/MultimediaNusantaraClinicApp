@@ -5,14 +5,18 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
 import org.umn.multimedianusantaraclinic.data.local.auth.AuthDao
 import org.umn.multimedianusantaraclinic.data.repository.AuthRepository
+import java.nio.channels.UnresolvedAddressException
 import javax.inject.Inject
 
 
@@ -57,6 +61,35 @@ class AccountSetupVM @Inject constructor(
                 }
             }
         }
+    }
+
+    fun onBackPressed() {
+        val state = _uiState.value
+        when {
+            state.isSubmitting || state.showExitDialog -> Unit
+            state.step > 1 -> previousStep()
+            else -> _uiState.update { it.copy(showExitDialog = true) }
+        }
+    }
+
+    fun dismissExitDialog() {
+        _uiState.update { it.copy(showExitDialog = false) }
+    }
+
+    fun confirmExitToSignIn() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(showExitDialog = false, isSubmitting = true) }
+            try {
+                authRepository.signOut()
+                _uiState.update { it.copy(isSignedOut = true) }
+            } finally {
+                _uiState.update { it.copy(isSubmitting = false) }
+            }
+        }
+    }
+
+    fun consumeSignOutNavigation() {
+        _uiState.update { it.copy(isSignedOut = false) }
     }
 
     fun selectRole(role: String) {
@@ -154,10 +187,14 @@ class AccountSetupVM @Inject constructor(
                 }
             }
             3 -> {
-                if (state.major.isBlank()) {
-                    _uiState.update { it.copy(majorError = "Please select your major") }
+                val matchedMajor = state.availableMajors.firstOrNull {
+                    it.equals(state.major.trim(), ignoreCase = true)
+                }
+                if (matchedMajor == null) {
+                    _uiState.update { it.copy(majorError = "Please select a valid major from the list") }
                     return
                 }
+                _uiState.update { it.copy(major = matchedMajor) }
             }
             4 -> {
                 if (state.batchYear.toIntOrNull() == null) {
@@ -208,11 +245,20 @@ class AccountSetupVM @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Log.w("AccountSetupVM", "Setup failed: ${e::class.simpleName}")
-                _uiState.update {
-                    it.copy(errorMessage = e.message ?: "Failed to save profile. Please try again.")
+                val readableError = when {
+                    e is IOException ||
+                            e.cause is IOException ||
+                            e is HttpRequestException ||
+                            e is UnresolvedAddressException ->
+                        "No internet connection. Please connect to the internet to complete registration."
+
+                    e is RestException &&
+                            e.message?.contains("User already registered", ignoreCase = true) == true ->
+                        "This email is already registered. Please return to Sign In."
+
+                    else -> "Failed to save profile. Please try again."
                 }
-            } finally {
-                _uiState.update { it.copy(isSubmitting = false) }
+                _uiState.update { it.copy(errorMessage = readableError) }
             }
         }
     }

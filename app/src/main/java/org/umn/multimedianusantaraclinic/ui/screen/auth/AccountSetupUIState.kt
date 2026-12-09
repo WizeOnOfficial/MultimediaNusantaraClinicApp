@@ -42,8 +42,10 @@ data class AccountSetupUIState(
     val phoneError: String? = null,
 
     // 5. Async operation flags
+    val showExitDialog: Boolean = false,
     val isSubmitting: Boolean = false,
     val isSetupComplete: Boolean = false,
+    val isSignedOut: Boolean = false,
     val errorMessage: String? = null
 ) {
     val isStudent: Boolean
@@ -74,11 +76,25 @@ data class AccountSetupUIState(
 
     companion object {
         val DEFAULT_MAJORS = listOf(
-            "Informatics", "Artificial Intelligence", "Information Systems",
-            "Computer Engineering", "Electrical Engineering", "Engineering Physics",
-            "Management", "Accounting", "Hospitality (D3)",
-            "Strategic Communication", "Digital Journalism",
-            "Visual Communication Design", "Architecture", "Film & Animation"
+            "Informatics (S1)",
+            "Information Systems (S1)",
+            "Computer Engineering (S1)",
+            "Electrical Engineering (S1)",
+            "Engineering Physics (S1)",
+            "Artificial Intelligence (S1)",
+            "Management (S1)",
+            "Accounting (S1)",
+            "Strategic Communication (S1)",
+            "Journalism (S1)",
+            "Distance Learning Communication Science (S1)",
+            "Visual Communication Design (S1)",
+            "Architecture (S1)",
+            "Film & Animation (S1)",
+            "Professional Architecture Program",
+            "Master of Technology Management (S2)",
+            "Master of Communication Science (S2)",
+            "Doctor of Technology Management (S3)",
+            "Hospitality (D3)"
         )
 
         val DEFAULT_CONDITIONS = listOf(

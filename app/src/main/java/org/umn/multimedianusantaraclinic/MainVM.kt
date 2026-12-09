@@ -7,6 +7,9 @@ import jakarta.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
@@ -26,21 +29,33 @@ class MainVM @Inject constructor(
 
     val startState: StateFlow<AppStartState> = combine(
         preferencesRepository.hasSeenIntro,
-        authRepository.currentAuth
-    ) { hasSeenIntro, currentAuth ->
-        val destination = when {
-            !hasSeenIntro -> Screen.Introduction.route // First launch -> Onboarding
-            currentAuth != null -> Graph.Home.route    // Cached user -> Home
-            else -> Graph.Auth.route
+        authRepository.sessionState
+    ) { hasSeenIntro, session ->
+        when {
+            session is AuthSessionState.Initializing -> AppStartState.Loading
+            !hasSeenIntro -> AppStartState.Ready(Screen.Introduction.route)
+            session is AuthSessionState.Authenticated -> AppStartState.Ready(Graph.Home.route)
+            session is AuthSessionState.NeedsAccountSetup ->
+                AppStartState.Ready(Screen.AccountSetup.createRoute(session.email))
+            else -> AppStartState.Ready(Graph.Auth.route)
         }
-        AppStartState.Ready(destination)
     }
+        .filter { it !is AppStartState.Loading }
         .take(1)
         .stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = AppStartState.Loading
-    )
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = AppStartState.Loading
+        )
+
+    val isSessionInvalidated: StateFlow<Boolean> = authRepository.sessionState
+        .map { it is AuthSessionState.Unauthenticated }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
 
     fun completeIntroduction() {
         viewModelScope.launch {

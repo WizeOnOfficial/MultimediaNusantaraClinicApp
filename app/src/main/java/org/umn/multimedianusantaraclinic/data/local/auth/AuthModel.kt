@@ -34,8 +34,7 @@ data class Auth(
     indices = [Index(value = ["userId"], unique = true)]
 )
 data class StudentInfo(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val userId: String,
+    @PrimaryKey val userId: String,
     val nim: String,
     val batchYear: Int,
     val major: String,
@@ -55,8 +54,7 @@ data class StudentInfo(
     indices = [Index(value = ["userId"], unique = true)]
 )
 data class Allergy(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val userId: String,
+    @PrimaryKey val userId: String,
     val allergy: List<String>,
     val syncStatus: SyncStatus = SyncStatus.SYNCED
 )
@@ -74,8 +72,7 @@ data class Allergy(
     indices = [Index(value = ["userId"], unique = true)]
 )
 data class HealthCondition(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val userId: String,
+    @PrimaryKey val userId: String,
     val healthCondition: List<String>,
     val syncStatus: SyncStatus = SyncStatus.SYNCED
 )
@@ -117,6 +114,5 @@ data class HealthConditionCatalog(
 
 @Entity(tableName = "major_catalog")
 data class MajorCatalog(
-    @PrimaryKey val name: String,
-    val faculty: String = ""
+    @PrimaryKey val name: String
 )

@@ -46,6 +46,12 @@ interface AuthDao {
     @Query("SELECT * FROM health_condition WHERE syncStatus != 'SYNCED'")
     suspend fun getUnsyncedHealthConditions(): List<HealthCondition>
 
+    @Query("SELECT * FROM auth WHERE syncStatus != 'SYNCED'")
+    suspend fun getUnsyncedAuth(): List<Auth>
+
+    @Query("SELECT * FROM student_info WHERE syncStatus != 'SYNCED'")
+    suspend fun getUnsyncedStudentInfo(): List<StudentInfo>
+
     @Query("DELETE FROM auth")
     suspend fun clearAuth()
 

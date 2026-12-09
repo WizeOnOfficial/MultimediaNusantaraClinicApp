@@ -20,13 +20,13 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var networkMonitor: NetworkMonitor
-    private val introductionVM: MainVM by viewModels()
+    private val mainVM: MainVM by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         splashScreen.setKeepOnScreenCondition {
-            introductionVM.startState.value is AppStartState.Loading
+            mainVM.startState.value is AppStartState.Loading
         }
         enableEdgeToEdge()
         setContent {
@@ -34,19 +34,21 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = true)
 
             MultimediaNusantaraClinicTheme {
-                val navController = rememberNavController()
-                val startState by introductionVM.startState.collectAsStateWithLifecycle()
+                val startState by mainVM.startState.collectAsStateWithLifecycle()
+                val isSessionInvalidated by mainVM.isSessionInvalidated.collectAsStateWithLifecycle()
 
                 // 2. Render RootNavigationGraph once startState is Ready
                 when (val state = startState) {
                     AppStartState.Loading -> Unit // Splash screen covers this frame
                     is AppStartState.Ready -> {
                         OnlineDialog(isOnline = isOnline) {
+                            val navController = rememberNavController()
                             RootNavigationGraph(
                                 navController = navController,
-                                startDestination = state.startDestination,
+                                startDestination = (startState as AppStartState.Ready).startDestination,
+                                isSessionInvalidated = isSessionInvalidated,
                                 onCompleteIntroduction = {
-                                    introductionVM.completeIntroduction()
+                                    mainVM.completeIntroduction()
                                 }
                             )
                         }

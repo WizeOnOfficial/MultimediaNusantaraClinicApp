@@ -9,13 +9,17 @@ import androidx.work.WorkManager
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.umn.multimedianusantaraclinic.AppSyncScheduler
+import org.umn.multimedianusantaraclinic.AuthSessionState
 import org.umn.multimedianusantaraclinic.data.components.SyncStatus
 import org.umn.multimedianusantaraclinic.data.local.auth.Allergy
 import org.umn.multimedianusantaraclinic.data.local.auth.AllergyCatalog
@@ -32,6 +36,7 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 
 @Serializable
 data class UserDto(
@@ -85,9 +90,58 @@ class AuthRepository @Inject constructor(
 ) {
     // Reactive streams: UI updates automatically whenever Room changes
     val currentAuth: Flow<Auth?> = authDao.observeCurrentAuth()
+    val sessionState: Flow<AuthSessionState> = combine(
+        supabase.auth.sessionStatus,
+        authDao.observeCurrentAuth()
+    ) { status, localAuth ->
+        when (status) {
+            SessionStatus.Initializing -> AuthSessionState.Initializing
+
+            is SessionStatus.NotAuthenticated -> {
+                if (localAuth != null) {
+                    authDao.clearAuth()
+                }
+                AuthSessionState.Unauthenticated
+            }
+
+            is SessionStatus.Authenticated -> {
+                val sessionUser = status.session.user
+                when {
+                    localAuth == null ->
+                        AuthSessionState.NeedsAccountSetup(sessionUser?.email.orEmpty())
+                    localAuth.id != sessionUser?.id -> {
+                        authDao.clearAuth()
+                        AuthSessionState.Unauthenticated
+                    }
+                    localAuth.name.isBlank() ->
+                        AuthSessionState.NeedsAccountSetup(localAuth.email)
+                    else ->
+                        AuthSessionState.Authenticated(localAuth)
+                }
+            }
+
+            is SessionStatus.RefreshFailure -> {
+                // Offline while refreshing token: allow Dashboard access if Room has a completed profile
+                when {
+                    localAuth == null -> AuthSessionState.Unauthenticated
+                    localAuth.name.isBlank() -> AuthSessionState.NeedsAccountSetup(localAuth.email)
+                    else -> AuthSessionState.Authenticated(localAuth)
+                }
+            }
+        }
+    }.distinctUntilChanged()
 
     fun observeUserProfile(userId: String): Flow<UserProfile?> =
         authDao.observeUserProfile(userId)
+
+    // Pending Registration for SignUp Screen -> Setup Screen
+    private data class PendingRegistration(
+        val email: String,
+        val password: String
+    )
+
+    @Volatile
+    private var pendingRegistration: PendingRegistration? = null
 
     /**
      * Authenticates with Supabase Auth, then fetches and caches the user's
@@ -113,62 +167,11 @@ class AuthRepository @Inject constructor(
      */
     suspend fun signUp(
         email: String,
-        password: String,
-        name: String = "",
-        phone: String = "",
-        birthDate: Long = 0L,
-        studentInfo: StudentInfo? = null
+        password: String
     ): Boolean {
-        val normalizedEmail = email.lowercase().trim()
-        supabase.auth.signUpWith(Email) {
-            this.email = normalizedEmail
-            this.password = password
-        }
-
-        val session = supabase.auth.currentSessionOrNull() ?: return false
-        val authUid = session.user?.id ?: return false
-
-        val isoBirthDate = Instant.ofEpochMilli(birthDate)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-            .toString()
-
-        // Upsert into public.users and decode back the generated user_id
-        val insertedUser = supabase.postgrest.from("users")
-            .upsert(
-                UserDto(
-                    authId = authUid,
-                    role = "Student",
-                    name = name,
-                    email = normalizedEmail,
-                    phone = phone,
-                    birthDate = isoBirthDate
-                )
-            ) {
-                onConflict = "auth_id"
-                select()
-            }
-            .decodeSingle<UserDto>()
-
-        val dbUserId = insertedUser.userId
-            ?: throw IllegalStateException("Failed to retrieve generated user_id")
-
-        if (studentInfo != null) {
-            supabase.postgrest.from("student_info").upsert(
-                StudentInfoDto(
-                    userId = dbUserId,
-                    nim = studentInfo.nim,
-                    batchYear = studentInfo.batchYear,
-                    major = studentInfo.major
-                )
-            ) { onConflict = "user_id" }
-        }
-
-        authDao.upsertFullProfile(
-            auth = insertedUser.toEntity(),
-            studentInfo = studentInfo?.copy(userId = authUid, syncStatus = SyncStatus.SYNCED),
-            allergy = null,
-            healthCondition = null
+        pendingRegistration = PendingRegistration(
+            email = email.lowercase().trim(),
+            password = password
         )
         return true
     }
@@ -202,10 +205,45 @@ class AuthRepository @Inject constructor(
      */
     suspend fun syncPendingChanges() {
         val authUid = supabase.auth.currentUserOrNull()?.id ?: return
+
+        for (unsyncedAuth in authDao.getUnsyncedAuth()) {
+            val isoBirthDate = Instant.ofEpochMilli(unsyncedAuth.birth_date)
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .toString()
+
+            supabase.postgrest.from("users").upsert(
+                UserDto(
+                    authId = unsyncedAuth.id,
+                    role = unsyncedAuth.role,
+                    name = unsyncedAuth.name,
+                    email = unsyncedAuth.email,
+                    phone = unsyncedAuth.phone,
+                    birthDate = isoBirthDate,
+                    avatarUrl = unsyncedAuth.avatarUrl
+                )
+            ) { onConflict = "auth_id" }
+
+            authDao.upsertAuth(unsyncedAuth.copy(syncStatus = SyncStatus.SYNCED))
+        }
+
         val remoteUser = supabase.postgrest.from("users")
             .select { filter { eq("auth_id", authUid) } }
             .decodeSingleOrNull<UserDto>() ?: return
         val dbUserId = remoteUser.userId ?: return
+
+        for (unsyncedStudent in authDao.getUnsyncedStudentInfo()) {
+            supabase.postgrest.from("student_info").upsert(
+                StudentInfoDto(
+                    userId = dbUserId,
+                    nim = unsyncedStudent.nim,
+                    batchYear = unsyncedStudent.batchYear,
+                    major = unsyncedStudent.major
+                )
+            ) { onConflict = "user_id" }
+
+            authDao.upsertStudentInfo(unsyncedStudent.copy(syncStatus = SyncStatus.SYNCED))
+        }
 
         // 1. Sync unsynced Allergies (Master lookup + user_allergy junction)
         val unsyncedAllergies = authDao.getUnsyncedAllergies()
@@ -265,6 +303,7 @@ class AuthRepository @Inject constructor(
     }
 
     suspend fun signOut() {
+        pendingRegistration = null
         runCatching { supabase.auth.signOut() }
         authDao.clearAuth()
     }
@@ -285,7 +324,7 @@ class AuthRepository @Inject constructor(
         val allergyEntity = dbUserId?.let { id ->
             val allergyNames = supabase.postgrest.from("user_allergy")
                 .select(Columns.raw("allergy(allergy_name)")) { filter { eq("user_id", id) } }
-                .decodeList<Map<String, AllergyLookupDto>>()
+                .decodeList<Map<String, AllergyLookupDto?>>()
                 .mapNotNull { it["allergy"]?.allergyName }
 
             if (allergyNames.isNotEmpty()) {
@@ -296,7 +335,7 @@ class AuthRepository @Inject constructor(
         val conditionEntity = dbUserId?.let { id ->
             val conditionNames = supabase.postgrest.from("user_health_condition")
                 .select(Columns.raw("health_condition(health_condition_name)")) { filter { eq("user_id", id) } }
-                .decodeList<Map<String, ConditionLookupDto>>()
+                .decodeList<Map<String, ConditionLookupDto?>>()
                 .mapNotNull { it["health_condition"]?.conditionName }
 
             if (conditionNames.isNotEmpty()) {
@@ -311,7 +350,7 @@ class AuthRepository @Inject constructor(
             email = fallbackEmail,
             phone = "",
             birth_date = 0L,
-            avatarUrl = "",
+            avatarUrl = null,
             syncStatus = SyncStatus.SYNCED
         )
 
@@ -330,20 +369,25 @@ class AuthRepository @Inject constructor(
     suspend fun refreshReferenceCatalogs() {
         // 1. Seed default UMN majors locally so offline first-run never has an empty dropdown
         val defaultMajors = listOf(
-            MajorCatalog("Informatics", "Faculty of Engineering & Informatics"),
-            MajorCatalog("Artificial Intelligence", "Faculty of Engineering & Informatics"),
-            MajorCatalog("Information Systems", "Faculty of Engineering & Informatics"),
-            MajorCatalog("Computer Engineering", "Faculty of Engineering & Informatics"),
-            MajorCatalog("Electrical Engineering", "Faculty of Engineering & Informatics"),
-            MajorCatalog("Engineering Physics", "Faculty of Engineering & Informatics"),
-            MajorCatalog("Management", "Faculty of Business"),
-            MajorCatalog("Accounting", "Faculty of Business"),
-            MajorCatalog("Hospitality (D3)", "Faculty of Business"),
-            MajorCatalog("Strategic Communication", "Faculty of Communication"),
-            MajorCatalog("Digital Journalism", "Faculty of Communication"),
-            MajorCatalog("Visual Communication Design", "Faculty of Art & Design"),
-            MajorCatalog("Architecture", "Faculty of Art & Design"),
-            MajorCatalog("Film & Animation", "Faculty of Art & Design")
+            MajorCatalog("Informatics (S1)"),
+            MajorCatalog("Information Systems (S1)"),
+            MajorCatalog("Computer Engineering (S1)"),
+            MajorCatalog("Electrical Engineering (S1)"),
+            MajorCatalog("Engineering Physics (S1)"),
+            MajorCatalog("Artificial Intelligence (S1)"),
+            MajorCatalog("Management (S1)"),
+            MajorCatalog("Accounting (S1)"),
+            MajorCatalog("Strategic Communication (S1)"),
+            MajorCatalog("Journalism (S1)"),
+            MajorCatalog("Distance Learning Communication Science (S1)"),
+            MajorCatalog("Visual Communication Design (S1)"),
+            MajorCatalog("Architecture (S1)"),
+            MajorCatalog("Film & Animation (S1)"),
+            MajorCatalog("Professional Architecture Program"),
+            MajorCatalog("Master of Technology Management (S2)"),
+            MajorCatalog("Master of Communication Science (S2)"),
+            MajorCatalog("Doctor of Technology Management (S3)"),
+            MajorCatalog("Hospitality (D3)")
         )
 
         authDao.upsertMajors(defaultMajors)
@@ -382,12 +426,28 @@ class AuthRepository @Inject constructor(
         selectedConditions: List<String>,
         selectedAllergies: List<String>
     ) {
-        val existingAuth = authDao.observeCurrentAuth().first()
-        val authUid = supabase.auth.currentUserOrNull()?.id
-            ?: existingAuth?.id
-            ?: throw IllegalStateException("No authenticated session found. Please sign in again.")
+        val pending = pendingRegistration
+        val authUid: String
+        val resolvedEmail: String
 
-        val resolvedEmail = existingAuth?.email?.ifBlank { fallbackEmail } ?: fallbackEmail
+        if (pending != null) {
+            resolvedEmail = pending.email.ifBlank { fallbackEmail.lowercase().trim() }
+            supabase.auth.signUpWith(Email) {
+                this.email = resolvedEmail
+                this.password = pending.password
+            }
+            authUid = supabase.auth.currentUserOrNull()?.id
+                ?: throw IllegalStateException("Account created, please verify your email before signing in.")
+            // Clear immediately after auth.users creation so retries don't re-trigger signUpWith
+            pendingRegistration = null
+        } else {
+            val existingAuth = authDao.observeCurrentAuth().first()
+            authUid = supabase.auth.currentUserOrNull()?.id
+                ?: existingAuth?.id
+                        ?: throw IllegalStateException("No authenticated session found. Please sign in again.")
+            resolvedEmail = existingAuth?.email?.ifBlank { fallbackEmail } ?: fallbackEmail
+        }
+
         val isStudent = role.equals("Student", ignoreCase = true)
 
         val authEntity = Auth(
@@ -397,7 +457,7 @@ class AuthRepository @Inject constructor(
             email = resolvedEmail,
             phone = phone.trim(),
             birth_date = birthDateMillis,
-            avatarUrl = existingAuth?.avatarUrl,
+            avatarUrl = null,
             syncStatus = SyncStatus.PENDING_UPLOAD
         )
 
@@ -437,53 +497,11 @@ class AuthRepository @Inject constructor(
 
         // 2. Try syncing immediately to Supabase; on network failure, queue WorkManager
         try {
-            val isoBirthDate = Instant.ofEpochMilli(birthDateMillis)
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate()
-                .toString()
-
-            val upsertedUser = supabase.postgrest.from("users")
-                .upsert(
-                    UserDto(
-                        authId = authUid,
-                        role = role,
-                        name = name.trim(),
-                        email = resolvedEmail,
-                        phone = phone.trim(),
-                        birthDate = isoBirthDate,
-                        avatarUrl = existingAuth?.avatarUrl
-                    )
-                ) {
-                    onConflict = "auth_id"
-                    select()
-                }
-                .decodeSingle<UserDto>()
-
-            val dbUserId = upsertedUser.userId
-                ?: throw IllegalStateException("Missing generated user_id from Supabase")
-
-            if (studentEntity != null) {
-                supabase.postgrest.from("student_info").upsert(
-                    StudentInfoDto(
-                        userId = dbUserId,
-                        nim = studentEntity.nim,
-                        batchYear = studentEntity.batchYear,
-                        major = studentEntity.major
-                    )
-                ) { onConflict = "user_id" }
-            }
-
-            // Sync lookup + junction tables (user_allergy & user_health_condition)
             syncPendingChanges()
-
-            authDao.upsertFullProfile(
-                auth = authEntity.copy(syncStatus = SyncStatus.SYNCED),
-                studentInfo = studentEntity?.copy(syncStatus = SyncStatus.SYNCED),
-                allergy = allergyEntity?.copy(syncStatus = SyncStatus.SYNCED),
-                healthCondition = conditionEntity?.copy(syncStatus = SyncStatus.SYNCED)
-            )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            // Offline or transient error: data is safely in Room and will sync automatically when online
+            // Offline or transient error: Room rows stay PENDING_UPLOAD and WorkManager syncs when online
             appScheduler.enqueueProfileSync()
         }
     }

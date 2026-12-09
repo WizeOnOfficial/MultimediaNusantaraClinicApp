@@ -5,6 +5,7 @@ import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.umn.multimedianusantaraclinic.data.repository.AuthRepository
 import java.io.IOException
+import java.nio.channels.UnresolvedAddressException
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,21 +29,9 @@ class SignUpVM @Inject constructor(
     fun signUp(email: String, password: String, confirmPassword: String) {
         val trimmedEmail = email.trim()
 
-        val emailError = when {
-            trimmedEmail.isEmpty() -> "Email tidak boleh kosong"
-            !Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() -> "Format email tidak valid"
-            else -> null
-        }
-        val passwordError = when {
-            password.isEmpty() -> "Password tidak boleh kosong"
-            password.length < 6 -> "Password minimal 6 karakter"
-            else -> null
-        }
-        val confirmError = when {
-            confirmPassword.isEmpty() -> "Konfirmasi password tidak boleh kosong"
-            password != confirmPassword -> "Konfirmasi password tidak cocok"
-            else -> null
-        }
+        val emailError = SignInValidator.email(email)
+        val passwordError = SignInValidator.password(password)
+        val confirmError = SignInValidator.confirm(password, confirmPassword)
 
         if (emailError != null || passwordError != null || confirmError != null) {
             _uiState.update {
@@ -82,7 +72,7 @@ class SignUpVM @Inject constructor(
                 } else {
                     _uiState.update {
                         it.copy(
-                            info = "Registrasi berhasil! Cek email kamu untuk konfirmasi akun sebelum sign in."
+                            info = "Registration success. Please check your email for confirmation."
                         )
                     }
                 }
@@ -113,15 +103,21 @@ class SignUpVM @Inject constructor(
         _uiState.update { it.copy(isSignUpComplete = false) }
     }
 
-    private fun Throwable.toReadableMessage(): String = when (this) {
-        is IOException -> "Tidak ada koneksi internet. Periksa jaringan kamu dan coba lagi."
-        is RestException -> when {
+    private fun Throwable.toReadableMessage(): String = when {
+        this is IOException ||
+                this.cause is IOException ||
+                this is HttpRequestException ||
+                this is UnresolvedAddressException ->
+            "No internet. Please make sure you are connected and try again."
+
+        this is RestException -> when {
             message?.contains("User already registered", ignoreCase = true) == true ->
-                "Email sudah terdaftar."
+                "Email already registered."
             message?.contains("Password should be at least", ignoreCase = true) == true ->
-                "Password minimal 8 karakter."
-            else -> "Gagal mendaftarkan akun. Silakan coba lagi."
+                "Password minimum of 8 characters."
+            else -> "Failed registering account. Please try again later."
         }
-        else -> "Terjadi kesalahan. Silakan coba lagi."
+
+        else -> "An error occurred. Please try again later"
     }
 }

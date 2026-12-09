@@ -5,8 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,15 +17,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
+import org.umn.multimedianusantaraclinic.ui.theme.Black
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import org.umn.multimedianusantaraclinic.ui.theme.White
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -30,6 +38,7 @@ import java.util.*
 fun AccountSetupRoute(
     email: String,
     onSetupComplete: () -> Unit,
+    onBackToSignIn: () -> Unit,
     viewModel: AccountSetupVM = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -41,13 +50,21 @@ fun AccountSetupRoute(
         }
     }
 
-    // Intercept system back button so Step > 1 goes back one wizard step instead of exiting
-    BackHandler(enabled = uiState.step > 1 && !uiState.isSubmitting) {
-        viewModel.previousStep()
+    LaunchedEffect(uiState.isSignedOut) {
+        if (uiState.isSignedOut) {
+            viewModel.consumeSignOutNavigation()
+            onBackToSignIn()
+        }
+    }
+
+    BackHandler(enabled = true) {
+        viewModel.onBackPressed()
     }
 
     AccountSetupScreen(
         uiState = uiState,
+        onDismissExitDialog = viewModel::dismissExitDialog,
+        onConfirmExitToSignIn = viewModel::confirmExitToSignIn,
         onSelectRole = viewModel::selectRole,
         onNameChanged = viewModel::onNameChanged,
         onMajorChanged = viewModel::onMajorChanged,
@@ -69,57 +86,79 @@ fun AccountSetupRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountSetupScreen(
-    email: String = "admin@gmail.com",
-    onSetupComplete: () -> Unit = {}
+    uiState: AccountSetupUIState,
+    onDismissExitDialog: () -> Unit,
+    onConfirmExitToSignIn: () -> Unit,
+    onSelectRole: (String) -> Unit,
+    onNameChanged: (String) -> Unit,
+    onMajorChanged: (String) -> Unit,
+    onBatchYearChanged: (String) -> Unit,
+    onNimChanged: (String) -> Unit,
+    onBirthDateSelected: (Long) -> Unit,
+    onConditionSearchChanged: (String) -> Unit,
+    onAddCondition: (String) -> Unit,
+    onRemoveCondition: (String) -> Unit,
+    onAllergySearchChanged: (String) -> Unit,
+    onAddAllergy: (String) -> Unit,
+    onRemoveAllergy: (String) -> Unit,
+    onPhoneChanged: (String) -> Unit,
+    onNextStep: () -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val dbHelper = remember(context) { UserDatabaseHelper(context) }
+    val focusManager = LocalFocusManager.current
 
-    var step by remember { mutableIntStateOf(1) }
-    var role by remember { mutableStateOf("") } // "Student" or "Staff"
-    var fullName by remember { mutableStateOf("") }
-    var major by remember { mutableStateOf("") }
-    var batch by remember { mutableStateOf("") }
-    var nim by remember { mutableStateOf("") }
-    var birthDate by remember { mutableStateOf("") }
-    var bodyConditionsSearch by remember { mutableStateOf("") }
-    val selectedConditions = remember { mutableStateListOf<String>() }
-    var allergiesSearch by remember { mutableStateOf("") }
-    val selectedAllergies = remember { mutableStateListOf<String>() }
-    var emergencyContact by remember { mutableStateOf("") }
-
-    val primaryGreen = Color(0xFF338111)
-
-    // Dynamic steps flow:
-    // Student: 1:Role -> 2:FullName -> 3:Major -> 4:Batch -> 5:NIM -> 6:BirthDate -> 7:Conditions -> 8:Allergies -> 9:EmergencyContact (Total 9)
-    // Staff:   1:Role -> 2:FullName -> 3:BirthDate -> 4:Conditions -> 5:Allergies -> 6:EmergencyContact (Total 6)
-    val totalSteps = if (role == "Staff") 6 else 9
-
-    fun getLogicalStep(): Int {
-        return if (role == "Staff") {
-            when (step) {
-                1 -> 1 // Role
-                2 -> 2 // Full Name
-                3 -> 6 // Birth Date
-                4 -> 7 // Conditions
-                5 -> 8 // Allergies
-                6 -> 9 // Emergency Contact
-                else -> 1
+    if (uiState.showExitDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!uiState.isSubmitting) onDismissExitDialog()
+            },
+            properties = DialogProperties(
+                dismissOnBackPress = !uiState.isSubmitting,
+                dismissOnClickOutside = !uiState.isSubmitting
+            ),
+            title = {
+                Text(
+                    text = "Leave Account Setup?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Your profile setup is not finished yet. If you return to Sign In, your progress will be canceled!"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = onDismissExitDialog,
+                    enabled = !uiState.isSubmitting
+                ) {
+                    Text("Continue", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onConfirmExitToSignIn,
+                    enabled = !uiState.isSubmitting
+                ) {
+                    Text(
+                        text = "Exit Setup",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
-        } else {
-            step // 1 to 9 for Student
-        }
+        )
     }
-
-    val logicalStep = getLogicalStep()
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color.White
+        color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -134,11 +173,11 @@ fun AccountSetupScreen(
                     text = "Account Set-up",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 32.sp
                 )
 
-                val subtitleText = when (logicalStep) {
+                val subtitleText = when (uiState.logicalStep) {
                     1 -> "Are you a Student or Staff of the Multimedia Nusantara Group?"
                     2 -> "What is your Full Name?"
                     3 -> "What major are you studying for as a Student of Universitas Multimedia Nusantara?"
@@ -154,7 +193,7 @@ fun AccountSetupScreen(
                 Text(
                     text = subtitleText,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.DarkGray,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 16.sp,
                     lineHeight = 22.sp
                 )
@@ -167,41 +206,36 @@ fun AccountSetupScreen(
                     .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                when (logicalStep) {
+                when (uiState.logicalStep) {
                     1 -> {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Button(
-                                onClick = {
-                                    role = "Student"
-                                    step++
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = { onSelectRole("Student") },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("As Student >", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("As Student >", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
 
                             Button(
-                                onClick = {
-                                    role = "Staff"
-                                    step++
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = { onSelectRole("Staff") },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("As Staff >", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("As Staff >", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     2 -> {
                         // Full Name
                         Column(
@@ -209,54 +243,45 @@ fun AccountSetupScreen(
                             verticalArrangement = Arrangement.spacedBy(24.dp)
                         ) {
                             OutlinedTextField(
-                                value = fullName,
-                                onValueChange = { fullName = it },
+                                value = uiState.name,
+                                onValueChange = onNameChanged,
                                 placeholder = { Text("Enter your Full Name") },
+                                isError = uiState.nameError != null,
+                                supportingText = uiState.nameError?.let { { Text(it) } },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        focusManager.clearFocus()
+                                        onNextStep()
+                                    }
+                                ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true
                             )
 
                             Button(
-                                onClick = { if (fullName.isNotBlank()) step++ },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onNextStep()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Confirm", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     3 -> {
-                        // Major: Search & Select Input (max 3 results visible, scrollable)
-                        val majors = listOf(
-                            // Faculty of Engineering & Informatics
-                            "Informatics",
-                            "Artificial Intelligence",
-                            "Information Systems",
-                            "Computer Engineering",
-                            "Electrical Engineering",
-                            "Engineering Physics",
-
-                            // Faculty of Business
-                            "Management",
-                            "Accounting",
-                            "Hospitality (D3)",
-
-                            // Faculty of Communication
-                            "Strategic Communication",
-                            "Digital Journalism",
-
-                            // Faculty of Art & Design
-                            "Visual Communication Design",
-                            "Architecture",
-                            "Film & Animation"
-                        )
-
                         var expanded by remember { mutableStateOf(false) }
-                        val filteredMajors = majors.filter { it.contains(major, ignoreCase = true) }
+                        val filteredMajors = uiState.availableMajors.filter {
+                            it.contains(uiState.major, ignoreCase = true)
+                        }
+                        val isMenuExpanded = expanded && filteredMajors.isNotEmpty()
 
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -267,19 +292,29 @@ fun AccountSetupScreen(
                                 onExpandedChange = { expanded = !expanded }
                             ) {
                                 OutlinedTextField(
-                                    value = major,
-                                    onValueChange = { major = it; expanded = true },
+                                    value = uiState.major,
+                                    onValueChange = {
+                                        onMajorChanged(it)
+                                        expanded = true
+                                    },
                                     placeholder = { Text("Search & Select Major") },
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                                    isError = uiState.majorError != null,
+                                    supportingText = uiState.majorError?.let { { Text(it) } },
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = isMenuExpanded)
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                                        .menuAnchor(
+                                            ExposedDropdownMenuAnchorType.PrimaryEditable,
+                                            true
+                                        ),
                                     singleLine = true
                                 )
 
                                 ExposedDropdownMenu(
-                                    expanded = expanded && filteredMajors.isNotEmpty(),
+                                    expanded = isMenuExpanded,
                                     onDismissRequest = { expanded = false },
                                     modifier = Modifier.heightIn(max = 320.dp)
                                 ) {
@@ -287,8 +322,9 @@ fun AccountSetupScreen(
                                         DropdownMenuItem(
                                             text = { Text(option) },
                                             onClick = {
-                                                major = option
+                                                onMajorChanged(option)
                                                 expanded = false
+                                                focusManager.clearFocus()
                                             }
                                         )
                                     }
@@ -296,17 +332,21 @@ fun AccountSetupScreen(
                             }
 
                             Button(
-                                onClick = { if (major.isNotBlank()) step++ },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onNextStep()
+                                },
+                                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Confirm", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     4 -> {
                         // Batch: Scroll & Select Year Input
                         val batches = listOf("2021", "2022", "2023", "2024", "2025", "2026")
@@ -321,11 +361,15 @@ fun AccountSetupScreen(
                                 onExpandedChange = { expanded = !expanded }
                             ) {
                                 OutlinedTextField(
-                                    value = batch,
+                                    value = uiState.batchYear,
                                     onValueChange = {},
                                     readOnly = true,
                                     placeholder = { Text("Select Batch Year") },
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                                    isError = uiState.batchYearError != null,
+                                    supportingText = uiState.batchYearError?.let { { Text(it) } },
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -342,7 +386,7 @@ fun AccountSetupScreen(
                                         DropdownMenuItem(
                                             text = { Text(year) },
                                             onClick = {
-                                                batch = year
+                                                onBatchYearChanged(year)
                                                 expanded = false
                                             }
                                         )
@@ -351,17 +395,18 @@ fun AccountSetupScreen(
                             }
 
                             Button(
-                                onClick = { if (batch.isNotBlank()) step++ },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = onNextStep,
+                                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Confirm", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     5 -> {
                         // NIM: Type input, exactly 11 number characters
                         var nimError by remember { mutableStateOf(false) }
@@ -371,17 +416,17 @@ fun AccountSetupScreen(
                             verticalArrangement = Arrangement.spacedBy(24.dp)
                         ) {
                             OutlinedTextField(
-                                value = nim,
-                                onValueChange = { input ->
-                                    if (input.all { it.isDigit() } && input.length <= 11) {
-                                        nim = input
-                                        nimError = input.length != 11
-                                    }
-                                },
+                                value = uiState.nim,
+                                onValueChange = onNimChanged,
                                 placeholder = { Text("Type NIM (11 digits)") },
-                                isError = nimError,
-                                supportingText = {
-                                    if (nimError) Text("NIM must be exactly 11 numeric characters", color = Color.Red)
+                                isError = uiState.nimError != null,
+                                supportingText = uiState.nimError?.let {
+                                    {
+                                        Text(
+                                            text = it,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
@@ -390,41 +435,56 @@ fun AccountSetupScreen(
 
                             Button(
                                 onClick = {
-                                    if (nim.length == 11) {
-                                        step++
-                                    } else {
-                                        nimError = true
-                                    }
+                                    focusManager.clearFocus()
+                                    onNextStep()
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Confirm", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     6 -> {
-                        // Birth Date: Calendar Component (Material 3 DatePicker / DatePickerDialog)
+                        // Birth Date: Material 3 DatePickerDialog
                         var showDatePicker by remember { mutableStateOf(false) }
-                        val datePickerState = rememberDatePickerState()
+                        val datePickerState = rememberDatePickerState(
+                            initialSelectedDateMillis = uiState.birthDateMillis
+                        )
 
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(24.dp)
                         ) {
                             OutlinedTextField(
-                                value = birthDate,
+                                value = uiState.formattedBirthDate,
                                 onValueChange = {},
+                                enabled = false,
                                 readOnly = true,
                                 placeholder = { Text("Select your Birth Date") },
+                                isError = uiState.birthDateError != null,
+                                supportingText = uiState.birthDateError?.let { { Text(it) } },
                                 trailingIcon = {
-                                    IconButton(onClick = { showDatePicker = true }) {
-                                        Icon(Icons.Default.CalendarMonth, contentDescription = "Select Date")
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.CalendarMonth,
+                                        contentDescription = "Select Date"
+                                    )
                                 },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                                    disabledBorderColor = if (uiState.birthDateError != null) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.outline
+                                    },
+                                    disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    disabledSupportingTextColor = MaterialTheme.colorScheme.error
+                                ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -438,10 +498,9 @@ fun AccountSetupScreen(
                                     confirmButton = {
                                         TextButton(
                                             onClick = {
-                                                datePickerState.selectedDateMillis?.let { millis ->
-                                                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                                                    birthDate = formatter.format(Date(millis))
-                                                }
+                                                datePickerState.selectedDateMillis?.let(
+                                                    onBirthDateSelected
+                                                )
                                                 showDatePicker = false
                                             }
                                         ) {
@@ -459,68 +518,24 @@ fun AccountSetupScreen(
                             }
 
                             Button(
-                                onClick = { if (birthDate.isNotBlank()) step++ },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = onNextStep,
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Confirm", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     7 -> {
-                        // Conditions: Search & Select Input using Dropdown with max 3 visible results & scrollable
-                        val availableConditions = listOf(
-                            // Metabolic & Cardiovascular
-                            "Diabetes",
-                            "Prediabetes",
-                            "Hypertension",
-                            "Hypotension",
-                            "Cholesterol",
-                            "Heart Disease",
-                            "Arrhythmia",
-                            "Stroke History",
-                            "Thyroid Disorder",
-
-                            // Respiratory
-                            "Asthma",
-                            "Allergic Rhinitis",
-                            "Sinusitis",
-                            "Bronchitis",
-                            "COPD",
-                            "Sleep Apnea",
-
-                            // Gastrointestinal
-                            "Gastritis",
-                            "GERD (Acid Reflux)",
-                            "IBS (Irritable Bowel Syndrome)",
-                            "Peptic Ulcer",
-                            "Fatty Liver Disease",
-
-                            // Neurological & Mental Health
-                            "Migraine",
-                            "Epilepsy",
-                            "Vertigo",
-                            "Insomnia",
-                            "Anxiety",
-                            "Depression",
-
-                            // Musculoskeletal, Blood & Other
-                            "Arthritis",
-                            "Gout",
-                            "Osteoporosis",
-                            "Back Pain",
-                            "Anemia",
-                            "Kidney Disease",
-                            "Eczema",
-                            "Psoriasis"
-                        )
-
+                        // Body Conditions: Search & Select from Room/Supabase Catalog
                         var expanded by remember { mutableStateOf(false) }
-                        val filteredConditions = availableConditions.filter {
-                            it.contains(bodyConditionsSearch, ignoreCase = true) && !selectedConditions.contains(it)
+                        val filteredConditions = uiState.availableConditions.filter {
+                            it.contains(uiState.conditionSearch, ignoreCase = true) &&
+                                    it !in uiState.selectedConditions
                         }
 
                         Column(
@@ -528,35 +543,42 @@ fun AccountSetupScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             ExposedDropdownMenuBox(
-                                expanded = expanded && bodyConditionsSearch.isNotBlank() && filteredConditions.isNotEmpty(),
+                                expanded = expanded && uiState.conditionSearch.isNotBlank() && filteredConditions.isNotEmpty(),
                                 onExpandedChange = { expanded = !expanded }
                             ) {
                                 OutlinedTextField(
-                                    value = bodyConditionsSearch,
+                                    value = uiState.conditionSearch,
                                     onValueChange = {
-                                        bodyConditionsSearch = it
+                                        onConditionSearchChanged(it)
                                         expanded = it.isNotBlank()
                                     },
                                     placeholder = { Text("Search & Select Conditions") },
-                                    trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    trailingIcon = {
+                                        Icon(
+                                            Icons.Default.Search,
+                                            contentDescription = null
+                                        )
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                                        .menuAnchor(
+                                            ExposedDropdownMenuAnchorType.PrimaryEditable,
+                                            true
+                                        ),
                                     singleLine = true
                                 )
 
                                 ExposedDropdownMenu(
-                                    expanded = expanded && bodyConditionsSearch.isNotBlank() && filteredConditions.isNotEmpty(),
+                                    expanded = expanded && uiState.conditionSearch.isNotBlank() && filteredConditions.isNotEmpty(),
                                     onDismissRequest = { expanded = false },
-                                    modifier = Modifier.heightIn(max = 160.dp) // Shows ~3 results, scrollable
+                                    modifier = Modifier.heightIn(max = 160.dp)
                                 ) {
                                     filteredConditions.forEach { cond ->
                                         DropdownMenuItem(
                                             text = { Text(cond) },
                                             onClick = {
-                                                selectedConditions.add(cond)
-                                                bodyConditionsSearch = ""
+                                                onAddCondition(cond)
                                                 expanded = false
                                             }
                                         )
@@ -564,16 +586,22 @@ fun AccountSetupScreen(
                                 }
                             }
 
-                            // Selected chips display
-                            if (selectedConditions.isNotEmpty()) {
-                                Row(
+                            if (uiState.selectedConditions.isNotEmpty()) {
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    selectedConditions.forEach { cond ->
+                                    uiState.selectedConditions.forEach { cond ->
                                         AssistChip(
-                                            onClick = { selectedConditions.remove(cond) },
-                                            label = { Text(cond) }
+                                            onClick = { onRemoveCondition(cond) },
+                                            label = { Text(cond) },
+                                            trailingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Remove $cond",
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         )
                                     }
                                 }
@@ -582,59 +610,27 @@ fun AccountSetupScreen(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Button(
-                                onClick = { step++ },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onNextStep()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Confirm", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     8 -> {
-                        // Allergies: Search & Select Input using Dropdown with max 3 visible results & scrollable
-                        val availableAllergies = listOf(
-                            // Food Allergies
-                            "Peanuts",
-                            "Tree Nuts",
-                            "Dairy",
-                            "Eggs",
-                            "Fish",
-                            "Shellfish",
-                            "Soy",
-                            "Gluten",
-                            "Wheat",
-                            "Sesame",
-                            "Corn",
-                            "Mustard",
-                            "Sulfites",
-
-                            // Medication & Medical Allergies
-                            "Antibiotics",
-                            "Penicillin",
-                            "Sulfa Drugs",
-                            "NSAIDs",
-                            "Aspirin",
-                            "Ibuprofen",
-                            "Local Anesthetics",
-                            "Contrast Dye",
-                            "Latex",
-
-                            // Environmental & Insect Allergies
-                            "Dust",
-                            "Dust Mites",
-                            "Pollen",
-                            "Mold",
-                            "Pet Dander",
-                            "Cockroaches",
-                            "Insect Stings",
-                            "Bee Venom"
-                        )
+                        // Allergies: Search & Select from Room/Supabase Catalog
                         var expanded by remember { mutableStateOf(false) }
-                        val filteredAllergies = availableAllergies.filter {
-                            it.contains(allergiesSearch, ignoreCase = true) && !selectedAllergies.contains(it)
+                        val filteredAllergies = uiState.availableAllergies.filter {
+                            it.contains(uiState.allergySearch, ignoreCase = true) &&
+                                    it !in uiState.selectedAllergies
                         }
 
                         Column(
@@ -642,35 +638,42 @@ fun AccountSetupScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             ExposedDropdownMenuBox(
-                                expanded = expanded && allergiesSearch.isNotBlank() && filteredAllergies.isNotEmpty(),
+                                expanded = expanded && uiState.allergySearch.isNotBlank() && filteredAllergies.isNotEmpty(),
                                 onExpandedChange = { expanded = !expanded }
                             ) {
                                 OutlinedTextField(
-                                    value = allergiesSearch,
+                                    value = uiState.allergySearch,
                                     onValueChange = {
-                                        allergiesSearch = it
+                                        onAllergySearchChanged(it)
                                         expanded = it.isNotBlank()
                                     },
                                     placeholder = { Text("Search & Select Allergies") },
-                                    trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    trailingIcon = {
+                                        Icon(
+                                            Icons.Default.Search,
+                                            contentDescription = null
+                                        )
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                                        .menuAnchor(
+                                            ExposedDropdownMenuAnchorType.PrimaryEditable,
+                                            true
+                                        ),
                                     singleLine = true
                                 )
 
                                 ExposedDropdownMenu(
-                                    expanded = expanded && allergiesSearch.isNotBlank() && filteredAllergies.isNotEmpty(),
+                                    expanded = expanded && uiState.allergySearch.isNotBlank() && filteredAllergies.isNotEmpty(),
                                     onDismissRequest = { expanded = false },
-                                    modifier = Modifier.heightIn(max = 160.dp) // Shows ~3 results, scrollable
+                                    modifier = Modifier.heightIn(max = 160.dp)
                                 ) {
                                     filteredAllergies.forEach { allergy ->
                                         DropdownMenuItem(
                                             text = { Text(allergy) },
                                             onClick = {
-                                                selectedAllergies.add(allergy)
-                                                allergiesSearch = ""
+                                                onAddAllergy(allergy)
                                                 expanded = false
                                             }
                                         )
@@ -678,15 +681,22 @@ fun AccountSetupScreen(
                                 }
                             }
 
-                            if (selectedAllergies.isNotEmpty()) {
-                                Row(
+                            if (uiState.selectedAllergies.isNotEmpty()) {
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    selectedAllergies.forEach { allergy ->
+                                    uiState.selectedAllergies.forEach { allergy ->
                                         AssistChip(
-                                            onClick = { selectedAllergies.remove(allergy) },
-                                            label = { Text(allergy) }
+                                            onClick = { onRemoveAllergy(allergy) },
+                                            label = { Text(allergy) },
+                                            trailingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Remove $allergy",
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         )
                                     }
                                 }
@@ -695,61 +705,84 @@ fun AccountSetupScreen(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Button(
-                                onClick = { step++ },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onNextStep()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Confirm", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
+
                     9 -> {
-                        // Emergency Contact: Only accepts space, numbers, -, and + input
+                        // Emergency Contact & Final Submit
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(24.dp)
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             OutlinedTextField(
-                                value = emergencyContact,
-                                onValueChange = { input ->
-                                    if (input.all { c -> c.isDigit() || c == ' ' || c == '-' || c == '+' }) {
-                                        emergencyContact = input
-                                    }
-                                },
+                                value = uiState.phone,
+                                onValueChange = onPhoneChanged,
+                                enabled = !uiState.isSubmitting,
                                 placeholder = { Text("Emergency Contact (e.g. +62 812...)") },
+                                isError = uiState.phoneError != null,
+                                supportingText = uiState.phoneError?.let { { Text(it) } },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Phone,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        focusManager.clearFocus()
+                                        if (!uiState.isSubmitting) onSubmit()
+                                    }
+                                ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true
                             )
 
+                            if (uiState.errorMessage != null) {
+                                Text(
+                                    text = uiState.errorMessage,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
                             Button(
                                 onClick = {
-                                    if (emergencyContact.isNotBlank()) {
-                                        dbHelper.updateProfile(
-                                            email = email,
-                                            role = role,
-                                            fullName = fullName,
-                                            major = major,
-                                            batch = batch,
-                                            nim = nim,
-                                            birthDate = birthDate,
-                                            conditions = selectedConditions.joinToString(", "),
-                                            allergies = selectedAllergies.joinToString(", "),
-                                            emergencyContact = emergencyContact
-                                        )
-                                        onSetupComplete()
-                                    }
+                                    focusManager.clearFocus()
+                                    onSubmit()
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                enabled = !uiState.isSubmitting,
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                Text("Confirm", fontWeight = FontWeight.Bold, color = Color.White)
+                                if (uiState.isSubmitting) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                } else {
+                                    Text(
+                                        "Confirm",
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
                             }
                         }
                     }
@@ -768,16 +801,15 @@ fun AccountSetupScreen(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFE0E0E0)),
-//                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    repeat(totalSteps) { index ->
-                        val active = index < step
+                    repeat(uiState.totalSteps) { index ->
+                        val active = index < uiState.step
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .background(if (active) primaryGreen else Color.Transparent)
+                                .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
                         )
                     }
                 }
@@ -790,6 +822,25 @@ fun AccountSetupScreen(
 @Composable
 fun AccountSetupPreview() {
     MultimediaNusantaraClinicTheme {
-        AccountSetupScreen()
+        AccountSetupScreen(
+            uiState = AccountSetupUIState(step = 1),
+            onDismissExitDialog = {},
+            onConfirmExitToSignIn = {},
+            onSelectRole = {},
+            onNameChanged = {},
+            onMajorChanged = {},
+            onBatchYearChanged = {},
+            onNimChanged = {},
+            onBirthDateSelected = {},
+            onConditionSearchChanged = {},
+            onAddCondition = {},
+            onRemoveCondition = {},
+            onAllergySearchChanged = {},
+            onAddAllergy = {},
+            onRemoveAllergy = {},
+            onPhoneChanged = {},
+            onNextStep = {},
+            onSubmit = {}
+        )
     }
 }

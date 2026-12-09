@@ -1,6 +1,8 @@
 package org.umn.multimedianusantaraclinic.ui.screen.graph
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -10,7 +12,25 @@ import org.umn.multimedianusantaraclinic.ui.screen.HomeScreen
 import org.umn.multimedianusantaraclinic.ui.screen.auth.IntroductionScreen
 
 @Composable
-fun RootNavigationGraph(navController: NavHostController, startDestination: String, onCompleteIntroduction: () -> Unit) {
+fun RootNavigationGraph(
+    navController: NavHostController,
+    startDestination: String,
+    isSessionInvalidated: Boolean,
+    onCompleteIntroduction: () -> Unit
+) {
+    LaunchedEffect(isSessionInvalidated) {
+        val isInHomeGraph = navController.currentDestination
+            ?.hierarchy
+            ?.any { it.route == Graph.Home.route } == true
+
+        if (isSessionInvalidated && isInHomeGraph) {
+            navController.navigate(Graph.Auth.route) {
+                popUpTo(Graph.Home.route) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,

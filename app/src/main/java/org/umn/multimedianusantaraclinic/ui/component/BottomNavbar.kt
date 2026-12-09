@@ -29,9 +29,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
-import org.umn.multimedianusantaraclinic.ui.theme.Black
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import org.umn.multimedianusantaraclinic.ui.theme.White
@@ -95,8 +93,7 @@ fun CustomBottomNavbar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp),
-            color = White,
-            shadowElevation = 8.dp
+            color = MaterialTheme.colorScheme.surface,
         ) {
             Row(
                 modifier = Modifier

@@ -34,38 +34,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
-import coil.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.delay
-import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.data.sampleActivities
-import org.umn.multimedianusantaraclinic.data.sampleHighlights
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityListItem
-import org.umn.multimedianusantaraclinic.ui.component.activity.HighlightBannerCard
 import org.umn.multimedianusantaraclinic.ui.component.dashboard.DashboardMenuItem
-import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
-import org.umn.multimedianusantaraclinic.ui.theme.Red
 import java.util.Calendar
 
 data class DashboardItemData(
@@ -302,10 +290,10 @@ fun DashboardScreen(
                         }
                     }
                 }
+            }
 
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+            item {
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
