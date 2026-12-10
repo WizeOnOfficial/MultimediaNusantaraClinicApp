@@ -40,15 +40,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
+import org.umn.multimedianusantaraclinic.data.SessionManager
+import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.data.sampleActivities
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityListItem
 import org.umn.multimedianusantaraclinic.ui.component.dashboard.DashboardMenuItem
@@ -64,14 +65,14 @@ data class DashboardItemData(
 )
 
 val dashboardItems = listOf(
-    DashboardItemData("wheelchair", "Wheelchair Assistance", R.drawable.wheelchair_icon, null),
+    DashboardItemData("wheelchair", "Wheelchair Assistance", R.drawable.wheelchair_icon, Screen.WheelchairAssistance.route),
     DashboardItemData("medicine", "Request Medicine", R.drawable.medicine_request_icon, Screen.MedicineCatalog.route),
-    DashboardItemData("misconduct", "Report Misconduct", R.drawable.report_misconduct_icon, null),
-    DashboardItemData("appointment", "Medical Checkup", R.drawable.medical_checkup_icon, null),
-    DashboardItemData("absence", "Leave of Absence", R.drawable.class_absence_icon, null),
-    DashboardItemData("service", "Medical Service", R.drawable.medical_service_request_icon, null),
-    DashboardItemData("tools", "Request Medic Tool", R.drawable.medical_tool_icon, null),
-    DashboardItemData("all", "View All", R.drawable.viewall, null)
+    DashboardItemData("misconduct", "Report Misconduct", R.drawable.report_misconduct_icon, Screen.ReportMisconduct.route),
+    DashboardItemData("appointment", "Medical Checkup", R.drawable.medical_checkup_icon, Screen.MedicalAppointment.route),
+    DashboardItemData("absence", "Leave of Absence", R.drawable.class_absence_icon, Screen.LeaveOfAbsence.route),
+    DashboardItemData("service", "Medical Service", R.drawable.medical_service_request_icon, Screen.MedicalServiceRequest.route),
+    DashboardItemData("tools", "Request Medic Tool", R.drawable.medical_tool_icon, Screen.MedicToolCatalog.route),
+    DashboardItemData("all", "View All", R.drawable.viewall, Screen.ActivityList.route)
 )
 
 @Composable
@@ -102,6 +103,43 @@ fun DashboardScreen(
         greeting to isOpen
     }
 
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val dbHelper = remember(context, isPreview) {
+        if (!isPreview) {
+            try {
+                UserDatabaseHelper(context)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+    val loggedEmail = if (!isPreview) {
+        try {
+            SessionManager.getLoggedInEmail(context)
+        } catch (_: Exception) {
+            ""
+        }
+    } else {
+        ""
+    }
+    val profile = remember(loggedEmail, dbHelper) {
+        if (dbHelper != null && loggedEmail.isNotBlank()) {
+            try {
+                dbHelper.getUserProfile(loggedEmail)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+
+    val fullName = profile?.fullName?.takeIf { it.isNotBlank() } ?: userName
+    val firstName = fullName.trim().split(" ").firstOrNull() ?: userName
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -110,7 +148,6 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Green Header Banner with Search Bar overlapping bottom
             // Green Header Banner with Search Bar overlapping bottom
             item {
                 Box(
@@ -132,7 +169,7 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(start = 20.dp, top = 10.dp)
-                                .height(80.dp) // Keeps aspect ratio instead of forcing a 50x50 square
+                                .height(80.dp)
                         )
 
                         // 2. Bottom-Right Doctors Illustration (Flush with bottom & right edges)
@@ -142,12 +179,12 @@ fun DashboardScreen(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .height(200.dp) // Large enough to overlap behind the search bar
+                                .height(200.dp)
                         )
 
-                        // 3. Middle-Left Greeting Text (Placed after the image so text stays on top if they overlap)
+                        // 3. Middle-Left Greeting Text
                         Text(
-                            text = "Hello,\n$userName!",
+                            text = "Hello,\n$firstName!",
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -166,7 +203,7 @@ fun DashboardScreen(
                             .align(Alignment.BottomCenter)
                             .offset(y = 26.dp)
                             .height(52.dp),
-                        shape = RoundedCornerShape(12.dp), // Matches the mockup's rounded rectangle
+                        shape = RoundedCornerShape(12.dp),
                         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White)
                     ) {
@@ -265,35 +302,13 @@ fun DashboardScreen(
                                 fontWeight = FontWeight.Black,
                                 color = Color.Black
                             )
-                            Text(
-                                text = "See All",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Green40,
-                                modifier = Modifier.clickable {
-                                    onNavigateToRoute(Screen.ActivityList.route)
-                                }
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ongoingActivities.forEach { activity ->
-                                ActivityListItem(
-                                    data = activity,
-                                    onItemClick = { activityId ->
-                                        onNavigateToRoute(Screen.ActivityDetail.createRoute(activityId))
-                                    }
-                                )
-                            }
                         }
                     }
                 }
             }
 
             item {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(32.dp))
             }
         }
     }
@@ -304,7 +319,8 @@ fun DashboardScreen(
 fun DashboardScreenPreview() {
     MultimediaNusantaraClinicTheme {
         DashboardScreen(
-            onNavigateToRoute = {}
+            onNavigateToRoute = {},
+            onNavigateToLogin = {}
         )
     }
 }

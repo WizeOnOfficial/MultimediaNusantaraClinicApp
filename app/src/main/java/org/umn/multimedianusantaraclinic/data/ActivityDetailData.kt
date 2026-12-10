@@ -109,7 +109,7 @@ val clinicalToolsMock = ActivityDetailData(
     )
 )
 
-val mockActivityDetailMap = mapOf(
+val mockActivityDetailMap = mutableMapOf(
     "ID-1234-5678" to wheelchairRequestMock,
     "ID-5678-1234" to medicineRequestMock,
     "ID-4321-5678" to clinicalToolsMock

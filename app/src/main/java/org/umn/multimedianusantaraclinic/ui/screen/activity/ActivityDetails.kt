@@ -53,21 +53,27 @@ import org.umn.multimedianusantaraclinic.ui.theme.White
 import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 
 enum class ActivityStatus {
-    CANCELLED, ONGOING, COMPLETED
+    PENDING, APPROVED, REJECTED, ONGOING, COMPLETED, CANCELLED
 }
 
 val ActivityStatus.displayText: String
     get() = when (this) {
-        ActivityStatus.CANCELLED -> "Cancelled"
+        ActivityStatus.PENDING -> "Pending"
+        ActivityStatus.APPROVED -> "Approved"
+        ActivityStatus.REJECTED -> "Rejected"
         ActivityStatus.ONGOING -> "Ongoing"
         ActivityStatus.COMPLETED -> "Completed"
+        ActivityStatus.CANCELLED -> "Cancelled"
     }
 
 val ActivityStatus.color: Color
     get() = when (this) {
-        ActivityStatus.CANCELLED -> Red
+        ActivityStatus.PENDING -> Color(0xFFFFA726)
+        ActivityStatus.APPROVED -> Color(0xFF338111)
+        ActivityStatus.REJECTED -> Red
         ActivityStatus.ONGOING -> Yellow
         ActivityStatus.COMPLETED -> Green80
+        ActivityStatus.CANCELLED -> Red
     }
 
 

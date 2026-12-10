@@ -1,5 +1,6 @@
 package org.umn.multimedianusantaraclinic.data
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material.icons.filled.HomeRepairService
@@ -8,8 +9,9 @@ import androidx.compose.ui.graphics.Color
 import org.umn.multimedianusantaraclinic.ui.screen.ActivityStatus
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityCategoryTab
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityItemData
+import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailData
 
-public val sampleActivities = listOf(
+val initialSampleActivities = listOf(
     ActivityItemData(
         id = "ID-1234-5678",
         title = "Wheelchair Request",
@@ -23,20 +25,6 @@ public val sampleActivities = listOf(
         iconBgColor = Color(0xFFC6EBBE),
         iconTint = Color(0xFF338111)
     ),
-//    ActivityItemData(
-//        id = "ID-2234-8812",
-//        title = "Event Service",
-//        category = ActivityCategoryTab.SERVICES,
-//        subCategory = "Event Service",
-//        description = "Allocating Staff for Event Service at Main Auditorium",
-//        status = "Ongoing",
-//        statusColor = Color(0xFF2E7D32),
-//        statusBgColor = Color(0xFFE8F5E9),
-//        lastUpdated = "13:45",
-//        icon = Icons.Default.Event,
-//        iconBgColor = Color(0xFFE0F7FA),
-//        iconTint = Color(0xFF1B9AAA)
-//    ),
     ActivityItemData(
         id = "ID-5678-1234",
         title = "Medicine Request",
@@ -62,33 +50,23 @@ public val sampleActivities = listOf(
         icon = Icons.Default.HomeRepairService,
         iconBgColor = Color(0xFFE0F7FA),
         iconTint = Color(0xFF1B9AAA)
-    ),
-//    ActivityItemData(
-//        id = "ID-5612-7721",
-//        title = "Reporting Misconduct",
-//        category = ActivityCategoryTab.REPORTS,
-//        subCategory = "Reporting Misconduct",
-//        description = "Report received. Under investigation by clinic administration",
-//        status = "In Review",
-//        statusColor = Color(0xFFE65100),
-//        statusBgColor = Color(0xFFFFF3E0),
-//        lastUpdated = "15 Oct, 12:51",
-//        icon = Icons.Default.ReportProblem,
-//        iconBgColor = Color(0xFFFFEBEE),
-//        iconTint = Color(0xFFD32F2F)
-//    ),
-//    ActivityItemData(
-//        id = "ID-6712-4411",
-//        title = "Service Denials Report",
-//        category = ActivityCategoryTab.REPORTS,
-//        subCategory = "Service Denials Report",
-//        description = "Reviewing service denial report submitted for John Thor",
-//        status = "Pending",
-//        statusColor = Color(0xFFE65100),
-//        statusBgColor = Color(0xFFFFF3E0),
-//        lastUpdated = "14 Oct, 09:20",
-//        icon = Icons.Default.AssignmentLate,
-//        iconBgColor = Color(0xFFFFEBEE),
-//        iconTint = Color(0xFFD32F2F)
-//    )
+    )
 )
+
+object ActivityRepository {
+    val activities = mutableStateListOf<ActivityItemData>().apply {
+        addAll(initialSampleActivities)
+    }
+
+    val detailMap = mutableMapOf<String, ActivityDetailData>().apply {
+        putAll(mockActivityDetailMap)
+    }
+
+    fun addRequest(item: ActivityItemData, detail: ActivityDetailData) {
+        activities.add(0, item)
+        detailMap[item.id] = detail
+    }
+}
+
+val sampleActivities get() = ActivityRepository.activities
+// mockActivityDetailMap is defined in ActivityDetailData.kt as a mutable map or normal map, let's export detailMap or update mockActivityDetailMap

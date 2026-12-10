@@ -30,6 +30,13 @@ import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityListScreen
 import org.umn.multimedianusantaraclinic.ui.screen.medicine.MedicineCatalogScreen
 import org.umn.multimedianusantaraclinic.ui.screen.medicine.MedicineDetailScreen
 import org.umn.multimedianusantaraclinic.ui.screen.medicine.ShoppingCartScreen
+import org.umn.multimedianusantaraclinic.ui.screen.services.LeaveOfAbsenceScreen
+import org.umn.multimedianusantaraclinic.ui.screen.services.MedicalAppointmentScreen
+import org.umn.multimedianusantaraclinic.ui.screen.services.MedicalServiceRequestScreen
+import org.umn.multimedianusantaraclinic.ui.screen.services.MedicToolCatalogScreen
+import org.umn.multimedianusantaraclinic.ui.screen.services.MedicToolCheckoutScreen
+import org.umn.multimedianusantaraclinic.ui.screen.services.ReportMisconductScreen
+import org.umn.multimedianusantaraclinic.ui.screen.services.WheelchairAssistanceScreen
 
 @Composable
 fun HomeNavigationGraph(
@@ -76,7 +83,7 @@ fun HomeNavigationGraph(
             route = Screen.ActivityDetail.route,
             arguments = listOf(navArgument("activityId") { type = NavType.StringType })
         ) { backStackEntry ->
-            val activityId = backStackEntry.arguments?.getString("activityId")
+            val activityId = backStackEntry.arguments?.getString("activityId") ?: ""
             val detailData = mockActivityDetailMap[activityId] ?: defaultActivityDetail
 
             ActivityDetailsScreen(
@@ -186,6 +193,91 @@ fun HomeNavigationGraph(
                     navController.popBackStack()
                     navController.navigate(Screen.ActivityList.route) {
                         popUpTo(Screen.Home.route) { inclusive = false }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.WheelchairAssistance.route) {
+            WheelchairAssistanceScreen(
+                onBackClick = { navController.popBackStack() },
+                onSubmitSuccess = {
+                    navController.popBackStack()
+                    navController.navigate(Screen.ActivityList.route)
+                }
+            )
+        }
+
+        composable(route = Screen.ReportMisconduct.route) {
+            ReportMisconductScreen(
+                onBackClick = { navController.popBackStack() },
+                onSubmitSuccess = {
+                    navController.popBackStack()
+                    navController.navigate(Screen.ActivityList.route)
+                }
+            )
+        }
+
+        composable(route = Screen.LeaveOfAbsence.route) {
+            LeaveOfAbsenceScreen(
+                onBackClick = { navController.popBackStack() },
+                onSubmitSuccess = {
+                    navController.popBackStack()
+                    navController.navigate(Screen.ActivityList.route)
+                }
+            )
+        }
+
+        composable(route = Screen.MedicalAppointment.route) {
+            MedicalAppointmentScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(route = Screen.MedicToolCatalog.route) {
+            MedicToolCatalogScreen(
+                onBackClick = { navController.popBackStack() },
+                onItemClick = { toolId ->
+                    navController.navigate(Screen.MedicToolCheckout.createRoute(toolId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.MedicToolCheckout.route,
+            arguments = listOf(navArgument("toolId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val toolId = backStackEntry.arguments?.getString("toolId") ?: "tool_1"
+            MedicToolCheckoutScreen(
+                toolId = toolId,
+                onBackClick = { navController.popBackStack() },
+                onSuccess = {
+                    navController.popBackStack()
+                    navController.popBackStack()
+                    navController.navigate(Screen.ActivityList.route)
+                }
+            )
+        }
+
+        composable(route = Screen.MedicalServiceRequest.route) {
+            MedicalServiceRequestScreen(
+                onBackClick = { navController.popBackStack() },
+                onSubmitSuccess = {
+                    navController.popBackStack()
+                    navController.navigate(Screen.ActivityList.route)
+                }
+            )
+        }
+
+        composable(route = Screen.Profile.route) {
+            ProfileScreen()
+        }
+
+        composable(route = Screen.Settings.route) {
+            SettingsScreen(
+                onLogout = {
+                    navController.navigate(Graph.Auth.route) {
+                        popUpTo(Graph.Home.route) { inclusive = true }
                     }
                 }
             )
