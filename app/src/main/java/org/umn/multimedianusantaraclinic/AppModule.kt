@@ -22,6 +22,7 @@ import jakarta.inject.Singleton
 import kotlinx.serialization.json.Json
 import org.umn.multimedianusantaraclinic.data.components.AppDatabase
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityDetailsDao
+import org.umn.multimedianusantaraclinic.data.local.auth.AnnouncementDao
 import org.umn.multimedianusantaraclinic.data.local.auth.AuthDao
 
 @Module
@@ -81,5 +82,10 @@ object AppModule {
     @Provides
     fun provideActivityDetailsDao(database: AppDatabase): ActivityDetailsDao {
         return database.activityDetailsDao()
+    }
+
+    @Provides
+    fun provideAnnouncementDao(database: AppDatabase): AnnouncementDao {
+        return database.announcementDao()
     }
 }

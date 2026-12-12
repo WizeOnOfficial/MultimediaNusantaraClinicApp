@@ -27,7 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import org.umn.multimedianusantaraclinic.data.sampleActivities
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.data.SessionManager
 import org.umn.multimedianusantaraclinic.notification.ClinicNotificationHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
@@ -36,43 +37,47 @@ import org.umn.multimedianusantaraclinic.ui.theme.Red
 import org.umn.multimedianusantaraclinic.ui.theme.White
 
 @Composable
+fun SettingsRoute(
+    onLogout: () -> Unit = {},
+    viewModel: SettingsVM = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.isSignedOut) {
+        if (uiState.isSignedOut) {
+            onLogout()
+        }
+    }
+
+    SettingsScreen(uiState = uiState)
+}
+
+@Composable
 fun SettingsScreen(
-    onNavigateToProfile: () -> Unit = {},
-    onNavigateToHotline: () -> Unit = {},
-    onLogout: () -> Unit = {}
+    uiState: SettingsUIState
 ) {
     val context = LocalContext.current
 
-    var appointmentReminder by remember { mutableStateOf(false) }
-    var medicineReminder by remember { mutableStateOf(false) }
-    var showAboutDialog by remember { mutableStateOf(false) }
-    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-
-    // Mengambil data nyata dari ActivityListData.kt
-    val ongoingActivity = remember {
-        sampleActivities.firstOrNull { it.status == ActivityStatus.ONGOING }
-    }
-    val medicineActivity = remember {
-        sampleActivities.firstOrNull { it.subCategory == "Medicine Request" }
-    }
-
-    // Launcher untuk meminta izin notifikasi Android 13+
-    val permissionLauncher = rememberLauncherForActivityResult(
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            pendingAction?.invoke()
+            uiState.onEvent(SettingsEvent.GeneralNotificationsToggled(true))
         } else {
             Toast.makeText(
                 context,
-                "Izin notifikasi ditolak. Aktifkan di pengaturan HP Anda.",
+                "Notification permission denied. Enable it in device settings.",
                 Toast.LENGTH_SHORT
             ).show()
         }
-        pendingAction = null
     }
 
-    fun executeWithNotificationPermission(action: () -> Unit) {
+    fun handleGeneralNotificationToggle(isChecked: Boolean) {
+        if (!isChecked) {
+            uiState.onEvent(SettingsEvent.GeneralNotificationsToggled(false))
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val hasPermission = ContextCompat.checkSelfPermission(
                 context,
@@ -80,13 +85,12 @@ fun SettingsScreen(
             ) == PackageManager.PERMISSION_GRANTED
 
             if (hasPermission) {
-                action()
+                uiState.onEvent(SettingsEvent.GeneralNotificationsToggled(true))
             } else {
-                pendingAction = action
-                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            action()
+            uiState.onEvent(SettingsEvent.GeneralNotificationsToggled(true))
         }
     }
 
@@ -95,22 +99,20 @@ fun SettingsScreen(
         color = MaterialTheme.colorScheme.background
     ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize(),
-//                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+            // Green Header Banner
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-//                        .padding(horizontal = (-16).dp) // cancel out the global screen padding
-                        .height(110.dp)
                         .background(
                             color = Color(0xFF338111),
                             shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                         )
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                        .statusBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
                     contentAlignment = Alignment.BottomStart
                 ) {
                     Text(
@@ -122,43 +124,10 @@ fun SettingsScreen(
                 }
             }
 
-            // Bagian Akun
+            // Preferences (General Notifications & Dark Theme)
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)){
-                    SettingsSectionTitle("Account")
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    ) {
-                        Column {
-                            SettingsNavigationItem(
-                                icon = Icons.Default.Person,
-                                title = "Personal & Medical Details",
-                                subtitle = "View NIM, blood type, and emergency contact",
-                                onClick = onNavigateToProfile
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                            SettingsNavigationItem(
-                                icon = Icons.Default.Lock,
-                                title = "Privacy & Security",
-                                subtitle = "UMN SSO authentication active",
-                                onClick = { }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Bagian Notifikasi
-            item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)){
-                    SettingsSectionTitle("Notifications")
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    SettingsSectionTitle("Preferences")
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -170,59 +139,20 @@ fun SettingsScreen(
                     ) {
                         Column {
                             SettingsSwitchItem(
-                                icon = Icons.Default.NotificationsActive,
-                                title = "Service & Appointment Alerts",
-                                subtitle = "Instant updates for ongoing clinic requests",
-                                checked = appointmentReminder,
-                                onCheckedChange = { isChecked ->
-                                    if (isChecked) {
-                                        executeWithNotificationPermission {
-                                            appointmentReminder = true
-                                            val title = ongoingActivity?.title ?: "Clinic Service Update"
-                                            val desc = ongoingActivity?.description
-                                                ?: "Your clinic appointment reminder is now active."
-                                            ClinicNotificationHelper.showInstantNotification(
-                                                context = context,
-                                                notificationId = 1001,
-                                                title = "UMN Clinic: $title",
-                                                message = desc
-                                            )
-                                        }
-                                    } else {
-                                        appointmentReminder = false
-                                        ClinicNotificationHelper.cancelScheduledNotification(context, 1001)
-                                    }
-                                }
+                                icon = Icons.Default.Notifications,
+                                title = "General Notifications",
+                                subtitle = "Receive general clinic announcements & updates",
+                                checked = uiState.generalNotificationsEnabled,
+                                onCheckedChange = ::handleGeneralNotificationToggle
                             )
                             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                             SettingsSwitchItem(
-                                icon = Icons.Default.Medication,
-                                title = "Prescription Alerts (5s Demo)",
-                                subtitle = "Scheduled reminder for prescribed medicine",
-                                checked = medicineReminder,
+                                icon = Icons.Default.DarkMode,
+                                title = "Dark Theme",
+                                subtitle = "Use dark color scheme across the app",
+                                checked = uiState.isDarkTheme,
                                 onCheckedChange = { isChecked ->
-                                    if (isChecked) {
-                                        executeWithNotificationPermission {
-                                            medicineReminder = true
-                                            val medDesc = medicineActivity?.description
-                                                ?: "Time to take your prescribed medicine."
-                                            ClinicNotificationHelper.scheduleNotification(
-                                                context = context,
-                                                notificationId = 1002,
-                                                title = "Prescription Reminder",
-                                                message = medDesc,
-                                                delayMillis = 5000L
-                                            )
-                                            Toast.makeText(
-                                                context,
-                                                "Pengingat obat dijadwalkan muncul dalam 5 detik",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    } else {
-                                        medicineReminder = false
-                                        ClinicNotificationHelper.cancelScheduledNotification(context, 1002)
-                                    }
+                                    uiState.onEvent(SettingsEvent.DarkThemeToggled(isChecked))
                                 }
                             )
                         }
@@ -230,10 +160,10 @@ fun SettingsScreen(
                 }
             }
 
-            // Bagian Bantuan & Informasi
+            // App Info Card
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)){
-                    SettingsSectionTitle("Support & Info")
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    SettingsSectionTitle("App Info")
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -243,33 +173,22 @@ fun SettingsScreen(
                         ),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     ) {
-                        Column {
-                            SettingsNavigationItem(
-                                icon = Icons.AutoMirrored.Filled.HelpOutline,
-                                title = "Clinic Emergency & Help",
-                                subtitle = "Contact Multimedia Nusantara Clinic",
-                                onClick = onNavigateToHotline
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                            SettingsNavigationItem(
-                                icon = Icons.Default.Info,
-                                title = "About App",
-                                subtitle = "Version 1.0.0",
-                                onClick = { showAboutDialog = true }
-                            )
-                        }
+                        SettingsNavigationItem(
+                            icon = Icons.Default.Info,
+                            title = "About App",
+                            subtitle = "Version 1.0.0",
+                            onClick = { uiState.onEvent(SettingsEvent.OpenAboutDialog) }
+                        )
                     }
                 }
             }
 
-            // Tombol Log Out
+            // Sign Out Button
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)){
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     Button(
-                        onClick = {
-                            SessionManager.clearSession(context)
-                            onLogout()
-                        },
+                        onClick = { uiState.onEvent(SettingsEvent.RequestSignOut) },
+                        enabled = !uiState.isSigningOut,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
@@ -279,29 +198,73 @@ fun SettingsScreen(
                             contentColor = White
                         )
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Log Out",
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Log Out")
+                        if (uiState.isSigningOut) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = White
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = "Sign Out",
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Sign Out",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(20.dp))
             }
         }
 
-        if (showAboutDialog) {
+        // About App Dialog
+        if (uiState.showAboutDialog) {
             AlertDialog(
-                onDismissRequest = { showAboutDialog = false },
-                title = { Text("Multimedia Nusantara Clinic") },
+                onDismissRequest = { uiState.onEvent(SettingsEvent.DismissAboutDialog) },
+                title = {
+                    Text(
+                        text = "Multimedia Nusantara Clinic",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 text = {
-                    Text("Aplikasi layanan kesehatan kampus Universitas Multimedia Nusantara untuk pendaftaran konsultasi, riwayat medis, dan panggilan darurat.")
+                    Text("Campus health service application for Universitas Multimedia Nusantara supporting consultations, medical requests, activity tracking, and emergency assistance.\n\nVersion 1.0.0")
                 },
                 confirmButton = {
-                    TextButton(onClick = { showAboutDialog = false }) {
-                        Text("Close", color = Green40)
+                    TextButton(onClick = { uiState.onEvent(SettingsEvent.DismissAboutDialog) }) {
+                        Text("Close", color = Green40, fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
+        }
+
+        // Sign Out Confirmation Dialog
+        if (uiState.showSignOutDialog) {
+            AlertDialog(
+                onDismissRequest = { uiState.onEvent(SettingsEvent.DismissSignOutDialog) },
+                title = {
+                    Text(
+                        text = "Sign Out?",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text("Are you sure you want to sign out of your UMN Clinic account?")
+                },
+                confirmButton = {
+                    TextButton(onClick = { uiState.onEvent(SettingsEvent.ConfirmSignOut) }) {
+                        Text("Sign Out", color = Red, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { uiState.onEvent(SettingsEvent.DismissSignOutDialog) }) {
+                        Text("Cancel", color = Color.Gray)
                     }
                 }
             )
@@ -408,6 +371,7 @@ private fun SettingsSwitchItem(
                 )
             }
         }
+        Spacer(modifier = Modifier.width(12.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
@@ -421,10 +385,10 @@ private fun SettingsSwitchItem(
     }
 }
 
-@Preview (showBackground = true)
+@Preview(showBackground = true)
 @Composable
-fun PreviewSettingsScreen() {
-    MultimediaNusantaraClinicTheme() {
-        SettingsScreen()
+fun SettingsScreenPreview() {
+    MultimediaNusantaraClinicTheme {
+        SettingsScreen(uiState = SettingsUIState())
     }
 }

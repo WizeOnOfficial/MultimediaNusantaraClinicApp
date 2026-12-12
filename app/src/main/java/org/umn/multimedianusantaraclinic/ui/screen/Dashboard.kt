@@ -34,112 +34,51 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.data.SessionManager
 import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
-import org.umn.multimedianusantaraclinic.data.sampleActivities
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityListItem
 import org.umn.multimedianusantaraclinic.ui.component.dashboard.DashboardMenuItem
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import org.umn.multimedianusantaraclinic.ui.theme.White
 import java.util.Calendar
 
-data class DashboardItemData(
-    val id: String,
-    val title: String,
-    val icon: Int,
-    val route: String? = null
-)
+@Composable
+fun DashboardRoute(
+    onNavigateToRoute: (String) -> Unit,
+    viewModel: DashboardVM = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-val dashboardItems = listOf(
-    DashboardItemData("wheelchair", "Wheelchair Assistance", R.drawable.wheelchair_icon, Screen.WheelchairAssistance.route),
-    DashboardItemData("medicine", "Request Medicine", R.drawable.medicine_request_icon, Screen.MedicineCatalog.route),
-    DashboardItemData("misconduct", "Report Misconduct", R.drawable.report_misconduct_icon, Screen.ReportMisconduct.route),
-    DashboardItemData("appointment", "Medical Checkup", R.drawable.medical_checkup_icon, Screen.MedicalAppointment.route),
-    DashboardItemData("absence", "Leave of Absence", R.drawable.class_absence_icon, Screen.LeaveOfAbsence.route),
-    DashboardItemData("service", "Medical Service", R.drawable.medical_service_request_icon, Screen.MedicalServiceRequest.route),
-    DashboardItemData("tools", "Request Medic Tool", R.drawable.medical_tool_icon, Screen.MedicToolCatalog.route),
-    DashboardItemData("all", "View All", R.drawable.viewall, Screen.ActivityList.route)
-)
+    DashboardScreen(
+        uiState = uiState,
+        onNavigateToRoute = onNavigateToRoute
+    )
+}
 
 @Composable
 fun DashboardScreen(
-    userName: String = "Barbara",
-    profileImageUri: Uri? = null,
+    uiState: DashboardUIState,
     onNavigateToRoute: (String) -> Unit = {}
 ) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-
-    val ongoingActivities = remember {
-        sampleActivities.filter { it.status == ActivityStatus.ONGOING }.take(2)
-    }
-
-    val (greetingText) = remember {
-        val cal = Calendar.getInstance()
-        val hour = cal.get(Calendar.HOUR_OF_DAY)
-        val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-
-        val greeting = when (hour) {
-            in 4..11 -> "Good Morning,"
-            in 12..17 -> "Good Afternoon,"
-            else -> "Good Evening,"
-        }
-        val isWeekday = dayOfWeek in Calendar.MONDAY..Calendar.FRIDAY
-        val isOpen = isWeekday && (hour in 8..16)
-        greeting to isOpen
-    }
-
-    val context = LocalContext.current
-    val isPreview = LocalInspectionMode.current
-    val dbHelper = remember(context, isPreview) {
-        if (!isPreview) {
-            try {
-                UserDatabaseHelper(context)
-            } catch (_: Exception) {
-                null
-            }
-        } else {
-            null
-        }
-    }
-    val loggedEmail = if (!isPreview) {
-        try {
-            SessionManager.getLoggedInEmail(context)
-        } catch (_: Exception) {
-            ""
-        }
-    } else {
-        ""
-    }
-    val profile = remember(loggedEmail, dbHelper) {
-        if (dbHelper != null && loggedEmail.isNotBlank()) {
-            try {
-                dbHelper.getUserProfile(loggedEmail)
-            } catch (_: Exception) {
-                null
-            }
-        } else {
-            null
-        }
-    }
-
-    val fullName = profile?.fullName?.takeIf { it.isNotBlank() } ?: userName
-    val firstName = fullName.trim().split(" ").firstOrNull() ?: userName
-
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -150,16 +89,16 @@ fun DashboardScreen(
         ) {
             // Green Header Banner with Search Bar overlapping bottom
             item {
-                Box(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+//                Box(
+//                    modifier = Modifier.fillMaxWidth()
+//                ) {
                     // Green Banner (No outer padding so the doctors image can touch the bottom/right edges)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(300.dp)
+                            .height(280.dp)
                             .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-                            .background(color = Color(0xFF338111))
+                            .background(color = MaterialTheme.colorScheme.primary)
                     ) {
                         // 1. Top-Left Logo
                         Image(
@@ -184,10 +123,10 @@ fun DashboardScreen(
 
                         // 3. Middle-Left Greeting Text
                         Text(
-                            text = "Hello,\n$firstName!",
+                            text = "Hello,\n${uiState.firstName}!",
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             lineHeight = 36.sp,
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
@@ -195,41 +134,41 @@ fun DashboardScreen(
                         )
                     }
 
-                    // Search Bar overlapping bottom
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .align(Alignment.BottomCenter)
-                            .offset(y = 26.dp)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.search_24dp_1f1f1f_fill0_wght400_grad0_opsz24__1_),
-                                contentDescription = "Search",
-                                tint = Color.DarkGray,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Text(
-                                text = "Search",
-                                color = Color.Gray,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                        }
-                    }
+//                    // Search Bar overlapping bottom
+//                    Card(
+//                        modifier = Modifier
+//                            .fillMaxWidth()
+//                            .padding(horizontal = 24.dp)
+//                            .align(Alignment.BottomCenter)
+//                            .offset(y = 26.dp)
+//                            .height(52.dp),
+//                        shape = RoundedCornerShape(12.dp),
+//                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+//                        colors = CardDefaults.cardColors(containerColor = Color.White)
+//                    ) {
+//                        Row(
+//                            modifier = Modifier
+//                                .fillMaxSize()
+//                                .padding(horizontal = 16.dp),
+//                            verticalAlignment = Alignment.CenterVertically,
+//                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+//                        ) {
+//                            Icon(
+//                                painter = painterResource(id = R.drawable.search_24dp_1f1f1f_fill0_wght400_grad0_opsz24__1_),
+//                                contentDescription = "Search",
+//                                tint = Color.DarkGray,
+//                                modifier = Modifier.size(24.dp)
+//                            )
+//                            Text(
+//                                text = "Search",
+//                                color = Color.Gray,
+//                                style = MaterialTheme.typography.bodyLarge
+//                            )
+//                        }
+//                    }
                 }
-                Spacer(modifier = Modifier.height(32.dp))
-            }
+//                Spacer(modifier = Modifier.height(32.dp))
+//            }
 
 
             // Our Services Section
@@ -244,10 +183,10 @@ fun DashboardScreen(
                         text = "Our Services",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onBackground
                     )
 
-                    dashboardItems.chunked(4).forEach { rowItems ->
+                    uiState.services.chunked(4).forEach { rowItems ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -281,7 +220,7 @@ fun DashboardScreen(
                         text = "Annoucements",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onBackground
                     )
 
                     Card(
@@ -290,7 +229,7 @@ fun DashboardScreen(
                             .height(144.dp)
                             .clickable { onNavigateToRoute(Screen.ActivityList.route) },
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFE0E0E0))
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
@@ -300,7 +239,7 @@ fun DashboardScreen(
                                 text = "HEY WHATSUP!",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Black,
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
@@ -314,13 +253,12 @@ fun DashboardScreen(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun DashboardScreenPreview() {
-    MultimediaNusantaraClinicTheme {
-        DashboardScreen(
-            onNavigateToRoute = {},
-            onNavigateToLogin = {}
-        )
-    }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun DashboardScreenPreview() {
+//    MultimediaNusantaraClinicTheme {
+//        DashboardScreen(
+//
+//        )
+//    }
+//}

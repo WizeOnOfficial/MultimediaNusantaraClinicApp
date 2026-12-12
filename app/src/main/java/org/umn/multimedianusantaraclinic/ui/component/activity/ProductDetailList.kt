@@ -15,8 +15,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
 
 data class ProductItem(
@@ -38,15 +45,36 @@ fun ProductDetailList(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Image thumbnail box
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(Color.LightGray, shape = RoundedCornerShape(8.dp))
-                )
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFF5F5F5)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = product.imageUrl ?: R.drawable.paracetamol,
+                        contentDescription = product.name,
+                        placeholder = painterResource(id = R.drawable.paracetamol),
+                        error = painterResource(id = R.drawable.paracetamol),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
 
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(text = product.name, style = MaterialTheme.typography.bodyMedium)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = product.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.End,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         text = "${product.quantity} x ${product.price}",
                         style = MaterialTheme.typography.bodySmall,

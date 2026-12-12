@@ -43,35 +43,6 @@ class SignInVM @Inject constructor(
         launchAuth { repo.signIn(email.trim(), password) }
     }
 
-    fun signUp(email: String, password: String, confirm: String) {
-        val emailError = SignInValidator.email(email)
-        val passwordError = SignInValidator.password(password)
-        val confirmError = SignInValidator.confirm(password, confirm)
-        if (emailError != null || passwordError != null || confirmError != null) {
-            _uiState.update {
-                it.copy(
-                    emailError = emailError,
-                    passwordError = passwordError,
-                    confirmError = confirmError,
-                    error = null
-                )
-            }
-            return
-        }
-        launchAuth {
-            val hasSession = repo.signUp(email.trim(), password)
-            if (!hasSession) {
-                _uiState.update {
-                    it.copy(info = "Account created. Check your email to confirm it, then sign in.")
-                }
-            }
-        }
-    }
-
-    fun signOut() {
-        launchAuth { repo.signOut() }
-    }
-
     /** Called when the user edits a field, so an old error does not stay on screen. */
     fun clearMessages() {
         _uiState.update {

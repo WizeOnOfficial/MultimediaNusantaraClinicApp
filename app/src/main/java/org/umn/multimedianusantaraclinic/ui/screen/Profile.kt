@@ -15,55 +15,93 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import coil.compose.rememberAsyncImagePainter
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.umn.multimedianusantaraclinic.R
-import org.umn.multimedianusantaraclinic.data.SessionManager
-import org.umn.multimedianusantaraclinic.data.UserDatabaseHelper
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import java.io.File
 import java.io.FileOutputStream
 
+@Composable
+fun ProfileRoute(
+    onNavigateToSettings: () -> Unit = {},
+    viewModel: ProfileVM = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ProfileScreen(
+        uiState = uiState,
+        onNavigateToSettings = onNavigateToSettings
+    )
+}
+
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun ProfileScreen(
-    userName: String = "Andy Edlynson Kadiran",
-    userRole: String = "Student",
-    email: String = "andy.edlynson@student.umn.ac.id",
-    allergies: String = "None",
-    physicalConditions: String = "Diabetic, Blind, Immobile",
-    emergencyContact: String = "+62 811-1687-828",
-    profileImageUri: Uri? = null,
-    onProfileImageChange: (Uri?) -> Unit = {},
+    uiState: ProfileUIState,
     onNavigateToSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -71,84 +109,24 @@ fun ProfileScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    val isPreview = LocalInspectionMode.current
-
-    val dbHelper = remember(context, isPreview) {
-        if (!isPreview) {
-            try {
-                UserDatabaseHelper(context)
-            } catch (_: Exception) {
-                null
-            }
-        } else {
-            null
-        }
+    LaunchedEffect(uiState.snackbarMessage) {
+        val msg = uiState.snackbarMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(msg)
+        uiState.onEvent(ProfileEvent.SnackbarShown)
     }
-    val loggedEmail = if (!isPreview) {
-        try {
-            SessionManager.getLoggedInEmail(context)
-        } catch (_: Exception) {
-            ""
-        }
-    } else {
-        ""
-    }
-    val profile = remember(loggedEmail, dbHelper) {
-        if (dbHelper != null && loggedEmail.isNotBlank()) {
-            try {
-                dbHelper.getUserProfile(loggedEmail)
-            } catch (_: Exception) {
-                null
-            }
-        } else {
-            null
-        }
-    }
-
-    val currentFullName = profile?.fullName?.takeIf { it.isNotBlank() } ?: userName
-    val roleStr = profile?.role ?: userRole
-    val majorStr = profile?.major ?: ""
-    val currentRole = if (roleStr.equals("Staff", ignoreCase = true)) "Staff" else if (majorStr.isNotBlank()) "$majorStr Student" else roleStr
-    val currentEmail = profile?.email?.takeIf { it.isNotBlank() } ?: email
-
-    val prefs = remember(context, isPreview) {
-        if (!isPreview) {
-            try {
-                context.getSharedPreferences("umn_clinic_profile", Context.MODE_PRIVATE)
-            } catch (e: Exception) {
-                null
-            }
-        } else {
-            null
-        }
-    }
-
-    var localProfileUri by remember {
-        mutableStateOf(
-            prefs?.getString("profile_image_uri", null)?.let { Uri.parse(it) } ?: profileImageUri
-        )
-    }
-
-    var currentAllergies by remember { mutableStateOf(profile?.allergies?.takeIf { !it.isNullOrBlank() } ?: prefs?.getString("allergies", allergies) ?: allergies) }
-    var currentConditions by remember { mutableStateOf(profile?.conditions?.takeIf { !it.isNullOrBlank() } ?: prefs?.getString("physical_conditions", physicalConditions) ?: physicalConditions) }
-    var currentEmergencyContact by remember { mutableStateOf(profile?.emergencyContact?.takeIf { !it.isNullOrBlank() } ?: prefs?.getString("emergency_contact", emergencyContact) ?: emergencyContact) }
-
-    var showPhotoDialog by remember { mutableStateOf(false) }
-    var showEditMedicalDialog by remember { mutableStateOf(false) }
-    var showCamera by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            val savedUri = saveImageToInternalStorage(context, uri)
-            if (savedUri != null) {
-                localProfileUri = savedUri
-                prefs?.edit()?.putString("profile_image_uri", savedUri.toString())?.apply()
-                onProfileImageChange(savedUri)
-                showPhotoDialog = false
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Profile picture updated")
+            coroutineScope.launch {
+                val savedUri = withContext(Dispatchers.IO) {
+                    saveImageToInternalStorage(context, uri)
+                }
+                if (savedUri != null) {
+                    uiState.onEvent(ProfileEvent.PhotoSelected(savedUri))
+                } else {
+                    snackbarHostState.showSnackbar("Failed to read selected image")
                 }
             }
         }
@@ -158,8 +136,7 @@ fun ProfileScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            showPhotoDialog = false
-            showCamera = true
+            uiState.onEvent(ProfileEvent.OpenCamera)
         } else {
             coroutineScope.launch {
                 snackbarHostState.showSnackbar("Camera permission is required")
@@ -167,51 +144,38 @@ fun ProfileScreen(
         }
     }
 
-    if (showCamera) {
+    if (uiState.showCamera) {
         CameraXCaptureScreen(
             onImageCaptured = { savedUri ->
-                localProfileUri = savedUri
-                prefs?.edit()?.putString("profile_image_uri", savedUri.toString())?.apply()
-                onProfileImageChange(savedUri)
-                showCamera = false
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Profile picture updated via CameraX")
-                }
+                uiState.onEvent(ProfileEvent.PhotoSelected(savedUri))
             },
-            onClose = { showCamera = false }
+            onClose = {
+                uiState.onEvent(ProfileEvent.DismissCamera)
+            }
         )
         return
-    }
-
-    val profilePainter = if (localProfileUri != null) {
-        rememberAsyncImagePainter(model = localProfileUri)
-    } else {
-        rememberVectorPainter(Icons.Default.AccountCircle)
     }
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = Color.White
     ) { _ ->
-        Box(
-            modifier = Modifier.fillMaxSize()
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(50.dp)
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(32.dp)
             ) {
                 // Green Header Banner
                 item {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(110.dp)
                             .background(
                                 color = Color(0xFF338111),
                                 shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                             )
-                            .padding(horizontal = 24.dp, vertical = 14.dp),
+                            .statusBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 20.dp),
                         contentAlignment = Alignment.BottomStart
                     ) {
                         Text(
@@ -237,40 +201,38 @@ fun ProfileScreen(
                                 .size(110.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFF3C3C3C))
-                                .clickable {
+                                .clickable(enabled = !uiState.isSaving) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showPhotoDialog = true
+                                    uiState.onEvent(ProfileEvent.OpenPhotoDialog)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Image(
-                                painter = profilePainter,
-                                contentDescription = "Profile Picture",
-                                contentScale = ContentScale.Crop,
+                            ProfileAvatarImage(
+                                model = uiState.avatarModel,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
 
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = currentFullName,
+                                text = uiState.fullName.ifBlank { "Loading..." },
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.Black
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = currentRole,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = Color.Gray
-                            )
+                            if (uiState.roleDisplay.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = uiState.roleDisplay,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = Color.Gray
+                                )
+                            }
                         }
                     }
                 }
 
-                // Account Information header & Edit button
+                // Account Information Header & Edit Button
                 item {
                     Column(
                         modifier = Modifier
@@ -291,7 +253,8 @@ fun ProfileScreen(
                             )
 
                             TextButton(
-                                onClick = { showEditMedicalDialog = true },
+                                onClick = { uiState.onEvent(ProfileEvent.OpenEditDialog) },
+                                enabled = !uiState.isSaving,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                             ) {
                                 Icon(
@@ -310,42 +273,39 @@ fun ProfileScreen(
                             }
                         }
 
-                        // Card with details
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color.White
-                            ),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
                             border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(10.dp),
+                                modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 ProfileInfoRow(
                                     iconRes = R.drawable.mail_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
                                     label = "Email Address",
-                                    value = currentEmail
+                                    value = uiState.email.ifBlank { "-" }
                                 )
                                 HorizontalDivider(color = Color(0xFFF0F0F0))
                                 ProfileInfoRow(
                                     iconRes = R.drawable.warning_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
                                     label = "Allergies",
-                                    value = currentAllergies
+                                    value = uiState.allergiesDisplay
                                 )
                                 HorizontalDivider(color = Color(0xFFF0F0F0))
                                 ProfileInfoRow(
                                     iconRes = R.drawable.conditions_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
                                     label = "Physical Conditions",
-                                    value = currentConditions
+                                    value = uiState.conditionsDisplay
                                 )
                                 HorizontalDivider(color = Color(0xFFF0F0F0))
                                 ProfileInfoRow(
                                     iconRes = R.drawable.contact_emergency_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
-                                    label = "Emergency Contact",
-                                    value = currentEmergencyContact
+                                    label = "Phone Number",
+                                    value = uiState.phone.ifBlank { "-" }
                                 )
                             }
                         }
@@ -358,15 +318,12 @@ fun ProfileScreen(
             }
         }
 
-        // Dialog Pratinjau & Ganti Foto Profil
-        if (showPhotoDialog) {
+        // Photo Preview & Picker Dialog
+        if (uiState.showPhotoDialog) {
             AlertDialog(
-                onDismissRequest = { showPhotoDialog = false },
+                onDismissRequest = { uiState.onEvent(ProfileEvent.DismissPhotoDialog) },
                 title = {
-                    Text(
-                        text = "Profile Picture",
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "Profile Picture", fontWeight = FontWeight.Bold)
                 },
                 text = {
                     Column(
@@ -374,16 +331,20 @@ fun ProfileScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Image(
-                            painter = profilePainter,
-                            contentDescription = "Full Profile Picture",
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
                                 .size(180.dp)
                                 .clip(CircleShape)
-                        )
+                                .background(Color(0xFF3C3C3C)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ProfileAvatarImage(
+                                model = uiState.avatarModel,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         Text(
-                            text = currentFullName,
+                            text = uiState.fullName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -411,9 +372,12 @@ fun ProfileScreen(
                         Button(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                    showPhotoDialog = false
-                                    showCamera = true
+                                if (ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.CAMERA
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    uiState.onEvent(ProfileEvent.OpenCamera)
                                 } else {
                                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                                 }
@@ -428,19 +392,22 @@ fun ProfileScreen(
             )
         }
 
-        // Dialog Edit Data Medis (Allergies, Conditions, Emergency Contact)
-        if (showEditMedicalDialog) {
-            var tempAllergies by remember { mutableStateOf(currentAllergies) }
-            var tempConditions by remember { mutableStateOf(currentConditions) }
-            var tempEmergency by remember { mutableStateOf(currentEmergencyContact) }
+        // Edit Medical & Contact Dialog
+        if (uiState.showEditDialog) {
+            var tempAllergies by remember(uiState.editableAllergies) {
+                mutableStateOf(uiState.editableAllergies)
+            }
+            var tempConditions by remember(uiState.editableConditions) {
+                mutableStateOf(uiState.editableConditions)
+            }
+            var tempPhone by remember(uiState.phone) {
+                mutableStateOf(uiState.phone)
+            }
 
             AlertDialog(
-                onDismissRequest = { showEditMedicalDialog = false },
+                onDismissRequest = { uiState.onEvent(ProfileEvent.DismissEditDialog) },
                 title = {
-                    Text(
-                        text = "Edit Medical Information",
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "Edit Medical Information", fontWeight = FontWeight.Bold)
                 },
                 text = {
                     Column(
@@ -450,7 +417,8 @@ fun ProfileScreen(
                         OutlinedTextField(
                             value = tempAllergies,
                             onValueChange = { tempAllergies = it },
-                            label = { Text("Allergies") },
+                            label = { Text("Allergies (comma-separated)") },
+                            placeholder = { Text("e.g. Peanuts, Penicillin") },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
@@ -458,15 +426,16 @@ fun ProfileScreen(
                         OutlinedTextField(
                             value = tempConditions,
                             onValueChange = { tempConditions = it },
-                            label = { Text("Physical Conditions") },
+                            label = { Text("Physical Conditions (comma-separated)") },
+                            placeholder = { Text("e.g. Asthma, Diabetes") },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
                         OutlinedTextField(
-                            value = tempEmergency,
-                            onValueChange = { tempEmergency = it },
-                            label = { Text("Emergency Contact") },
+                            value = tempPhone,
+                            onValueChange = { tempPhone = it },
+                            label = { Text("Phone Number") },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
@@ -476,18 +445,13 @@ fun ProfileScreen(
                 confirmButton = {
                     Button(
                         onClick = {
-                            currentAllergies = tempAllergies
-                            currentConditions = tempConditions
-                            currentEmergencyContact = tempEmergency
-                            prefs?.edit()
-                                ?.putString("allergies", tempAllergies)
-                                ?.putString("physical_conditions", tempConditions)
-                                ?.putString("emergency_contact", tempEmergency)
-                                ?.apply()
-                            showEditMedicalDialog = false
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar("Medical information updated successfully")
-                            }
+                            uiState.onEvent(
+                                ProfileEvent.SaveProfileInfo(
+                                    phone = tempPhone,
+                                    allergiesInput = tempAllergies,
+                                    conditionsInput = tempConditions
+                                )
+                            )
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Green40)
                     ) {
@@ -495,12 +459,34 @@ fun ProfileScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showEditMedicalDialog = false }) {
+                    TextButton(onClick = { uiState.onEvent(ProfileEvent.DismissEditDialog) }) {
                         Text("Cancel", color = Color.Gray)
                     }
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun ProfileAvatarImage(
+    model: Any?,
+    modifier: Modifier = Modifier
+) {
+    if (model != null) {
+        AsyncImage(
+            model = model,
+            contentDescription = "Profile Picture",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    } else {
+        Icon(
+            imageVector = Icons.Default.AccountCircle,
+            contentDescription = "Default Profile Picture",
+            tint = Color.White,
+            modifier = modifier
+        )
     }
 }
 
@@ -514,7 +500,11 @@ fun CameraXCaptureScreen(
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
     var imageCapture: ImageCapture? by remember { mutableStateOf(null) }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -541,7 +531,6 @@ fun CameraXCaptureScreen(
             }
         )
 
-        // Capture Button
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -557,9 +546,9 @@ fun CameraXCaptureScreen(
                         ContextCompat.getMainExecutor(context),
                         object : ImageCapture.OnImageSavedCallback {
                             override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                                val savedUri = Uri.fromFile(photoFile)
-                                onImageCaptured(savedUri)
+                                onImageCaptured(Uri.fromFile(photoFile))
                             }
+
                             override fun onError(exception: ImageCaptureException) {
                                 exception.printStackTrace()
                             }
@@ -579,7 +568,6 @@ fun CameraXCaptureScreen(
             }
         }
 
-        // Close Button
         IconButton(
             onClick = onClose,
             modifier = Modifier
@@ -641,21 +629,30 @@ fun ProfileInfoRow(
 @Composable
 fun ProfileScreenPreview() {
     MultimediaNusantaraClinicTheme {
-        ProfileScreen()
+        ProfileScreen(
+            uiState = ProfileUIState(
+                fullName = "Andy Edlynson Kadiran",
+                roleDisplay = "Informatics (S1) Student",
+                email = "andy.edlynson@student.umn.ac.id",
+                phone = "+62 811-1687-828",
+                allergiesDisplay = "None",
+                conditionsDisplay = "Asthma"
+            )
+        )
     }
 }
 
 private fun saveImageToInternalStorage(context: Context, uri: Uri): Uri? {
-    try {
-        val inputStream = context.contentResolver.openInputStream(uri)
+    return try {
         val file = File(context.filesDir, "profile_picture_${System.currentTimeMillis()}.jpg")
-        val outputStream = FileOutputStream(file)
-        inputStream?.copyTo(outputStream)
-        inputStream?.close()
-        outputStream.close()
-        return Uri.fromFile(file)
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(file).use { output ->
+                input.copyTo(output)
+            }
+        } ?: return null
+        Uri.fromFile(file)
     } catch (e: Exception) {
         e.printStackTrace()
-        return null
+        null
     }
 }

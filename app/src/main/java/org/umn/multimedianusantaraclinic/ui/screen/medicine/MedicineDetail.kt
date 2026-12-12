@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,25 +19,43 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+
+@Composable
+fun MedicineDetailRoute(
+    medicineId: Int,
+    onBackClick: () -> Unit,
+    onCartClick: () -> Unit,
+    viewModel: MedicineViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    MedicineDetailScreen(
+        medicineId = medicineId,
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onCartClick = onCartClick
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicineDetailScreen(
-    medicineId: String,
-    navController: NavHostController = rememberNavController(),
-    viewModel: MedicineViewModel = hiltViewModel(),
+    medicineId: Int,
+    uiState: MedicineUIState,
     onBackClick: () -> Unit = {},
     onCartClick: () -> Unit = {}
 ) {
-    val medicine = viewModel.getMedicine(medicineId) ?: viewModel.medicines.first()
+    val medicine = uiState.getMedicine(medicineId)
     val scrollState = rememberScrollState()
 
     Scaffold(
@@ -76,254 +95,283 @@ fun MedicineDetailScreen(
                         )
                     }
 
-                    IconButton(onClick = onCartClick) {
-                        Icon(
-                            imageVector = Icons.Default.ShoppingCart,
-                            contentDescription = "Cart",
-                            tint = Color.White
-                        )
+                    Box {
+                        IconButton(onClick = onCartClick) {
+                            Icon(
+                                imageVector = Icons.Default.ShoppingCart,
+                                contentDescription = "Cart",
+                                tint = Color.White
+                            )
+                        }
+                        if (uiState.cartItemCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = (-4).dp, y = 4.dp)
+                                    .size(18.dp)
+                                    .background(Color.Red, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = uiState.cartItemCount.toString(),
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    lineHeight = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    style = LocalTextStyle.current.copy(
+                                        platformStyle = PlatformTextStyle(
+                                            includeFontPadding = false
+                                        )
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
             }
         },
         bottomBar = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
-                shadowElevation = 8.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            if (medicine != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    shadowElevation = 8.dp
                 ) {
-                    Column {
-                        Text(
-                            text = medicine.price,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Black
-                        )
-                        Text(
-                            text = "Including taxes",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
-                        )
-                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = medicine.price,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black
+                            )
+                            Text(
+                                text = "Including taxes",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.Gray
+                            )
+                        }
 
-                    if (medicine.stockStatus == StockStatus.UNAVAILABLE) {
-                        Button(
-                            onClick = {},
-                            enabled = false,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                disabledContainerColor = Color.LightGray,
-                                disabledContentColor = Color.Gray
-                            ),
-                            modifier = Modifier
-                                .width(160.dp)
-                                .height(48.dp)
-                        ) {
-                            Text(
-                                text = "UNAVAILABLE",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        }
-                    } else if (medicine.isAddedToCart && medicine.quantity > 0) {
-                        OutlinedButton(
-                            onClick = {
-                                viewModel.removeFromCart(medicine)
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, PrimaryGreen),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = PrimaryGreen,
-                                containerColor = Color(0xFFF1F8E9)
-                            ),
-                            modifier = Modifier
-                                .width(160.dp)
-                                .height(48.dp)
-                        ) {
-                            Text(
-                                text = "ADDED TO CART",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        }
-                    } else {
-                        Button(
-                            onClick = {
-                                viewModel.addToCart(medicine)
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                            modifier = Modifier
-                                .width(160.dp)
-                                .height(48.dp)
-                        ) {
-                            Text(
-                                text = "ADD TO CART",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = Color.White
-                            )
+                        val isOutOfStock = medicine.stockStatus == StockStatus.UNAVAILABLE ||
+                                medicine.availableQuantity <= 0
+
+                        when {
+                            isOutOfStock -> {
+                                Button(
+                                    onClick = {},
+                                    enabled = false,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        disabledContainerColor = Color.LightGray,
+                                        disabledContentColor = Color.Gray
+                                    ),
+                                    modifier = Modifier
+                                        .width(160.dp)
+                                        .height(48.dp)
+                                ) {
+                                    Text(
+                                        text = "UNAVAILABLE",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                            }
+
+                            medicine.isAddedToCart && medicine.quantity > 0 -> {
+                                OutlinedButton(
+                                    onClick = {
+                                        uiState.onEvent(MedicineEvent.RemoveFromCart(medicine))
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, PrimaryGreen),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = PrimaryGreen,
+                                        containerColor = Color(0xFFF1F8E9)
+                                    ),
+                                    modifier = Modifier
+                                        .width(160.dp)
+                                        .height(48.dp)
+                                ) {
+                                    Text(
+                                        text = "ADDED TO CART",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                            }
+
+                            else -> {
+                                Button(
+                                    onClick = {
+                                        uiState.onEvent(MedicineEvent.AddToCart(medicine))
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                    modifier = Modifier
+                                        .width(160.dp)
+                                        .height(48.dp)
+                                ) {
+                                    Text(
+                                        text = "ADD TO CART",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = Color.White
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(Color.White)
-                .verticalScroll(scrollState)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-//            // Stock badge
-//            val badgeBg = when (medicine.stockStatus) {
-//                StockStatus.AVAILABLE -> Color(0xFFE8F5E9)
-//                StockStatus.LIMITED -> Color(0xFFFFF3E0)
-//                StockStatus.UNAVAILABLE -> Color(0xFFFFEBEE)
-//            }
-//            val badgeText = when (medicine.stockStatus) {
-//                StockStatus.AVAILABLE -> "Stock available"
-//                StockStatus.LIMITED -> "Stock limited"
-//                StockStatus.UNAVAILABLE -> "Stock Unavailable"
-//            }
-//            val badgeTextColor = when (medicine.stockStatus) {
-//                StockStatus.AVAILABLE -> Color(0xFF2E7D32)
-//                StockStatus.LIMITED -> Color(0xFFE65100)
-//                StockStatus.UNAVAILABLE -> Color(0xFFD32F2F)
-//            }
-//
-//            Box(
-//                modifier = Modifier
-//                    .clip(RoundedCornerShape(6.dp))
-//                    .background(badgeBg)
-//                    .padding(horizontal = 10.dp, vertical = 4.dp)
-//            ) {
-//                Text(
-//                    text = badgeText,
-//                    color = badgeTextColor,
-//                    fontSize = 12.sp,
-//                    fontWeight = FontWeight.Bold
-//                )
-//            }
-
-            // Image (paracetamol.png)
+        if (medicine == null) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .background(Color.White),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = medicine.imageRes),
-                    contentDescription = medicine.name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(180.dp)
-                )
+                if (uiState.isLoadingCatalog) {
+                    CircularProgressIndicator(color = PrimaryGreen)
+                } else {
+                    Text(
+                        text = "Medicine details not found.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.Gray
+                    )
+                }
             }
-
-            // Stock badge
-            val badgeBg = when (medicine.stockStatus) {
-                StockStatus.AVAILABLE -> Color(0xFFE8F5E9)
-                StockStatus.LIMITED -> Color(0xFFFFF3E0)
-                StockStatus.UNAVAILABLE -> Color(0xFFFFEBEE)
-            }
-            val badgeText = when (medicine.stockStatus) {
-                StockStatus.AVAILABLE -> "Stock available"
-                StockStatus.LIMITED -> "Stock limited"
-                StockStatus.UNAVAILABLE -> "Stock Unavailable"
-            }
-            val badgeTextColor = when (medicine.stockStatus) {
-                StockStatus.AVAILABLE -> Color(0xFF2E7D32)
-                StockStatus.LIMITED -> Color(0xFFE65100)
-                StockStatus.UNAVAILABLE -> Color(0xFFD32F2F)
-            }
-
-            Box(
+        } else {
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(badgeBg)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .background(Color.White)
+                    .verticalScroll(scrollState)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Remote Coil AsyncImage with local fallback
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = medicine.imageUrl ?: medicine.imageRes,
+                        contentDescription = medicine.name,
+                        placeholder = painterResource(id = medicine.imageRes),
+                        error = painterResource(id = medicine.imageRes),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(180.dp)
+                    )
+                }
+
+                // Stock badge
+                val badgeBg = when (medicine.stockStatus) {
+                    StockStatus.AVAILABLE -> Color(0xFFE8F5E9)
+                    StockStatus.LIMITED -> Color(0xFFFFF3E0)
+                    StockStatus.UNAVAILABLE -> Color(0xFFFFEBEE)
+                }
+                val badgeText = when (medicine.stockStatus) {
+                    StockStatus.AVAILABLE -> "Stock available (${medicine.availableQuantity} units)"
+                    StockStatus.LIMITED -> "Stock limited (${medicine.availableQuantity} left)"
+                    StockStatus.UNAVAILABLE -> "Stock Unavailable"
+                }
+                val badgeTextColor = when (medicine.stockStatus) {
+                    StockStatus.AVAILABLE -> Color(0xFF2E7D32)
+                    StockStatus.LIMITED -> Color(0xFFE65100)
+                    StockStatus.UNAVAILABLE -> Color(0xFFD32F2F)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(badgeBg)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = badgeTextColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Title
                 Text(
-                    text = badgeText,
-                    color = badgeTextColor,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Title
-            Text(
-                text = medicine.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
-
-            HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
-
-            // Composition
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Composition",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = medicine.name,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
                 )
-                Text(
-                    text = medicine.composition,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.DarkGray,
-                    lineHeight = 20.sp
-                )
+
+                HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+
+                // Composition
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Composition",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                    Text(
+                        text = medicine.composition,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.DarkGray,
+                        lineHeight = 20.sp
+                    )
+                }
+
+                HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+
+                // Indication
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Indication",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                    Text(
+                        text = medicine.indication,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.DarkGray,
+                        lineHeight = 20.sp
+                    )
+                }
+
+                HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+
+                // Category
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Category",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                    Text(
+                        text = medicine.category,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.DarkGray
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(40.dp))
             }
-
-            HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
-
-            // Indication
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Indication",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
-                Text(
-                    text = medicine.indication,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.DarkGray,
-                    lineHeight = 20.sp
-                )
-            }
-
-            HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
-
-            // Category
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Category",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
-                Text(
-                    text = medicine.category,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.DarkGray
-                )
-            }
-
-            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
@@ -332,6 +380,6 @@ fun MedicineDetailScreen(
 @Composable
 fun MedicineDetailPreview() {
     MultimediaNusantaraClinicTheme {
-        MedicineDetailScreen(medicineId = "med_1")
+
     }
 }

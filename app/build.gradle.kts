@@ -9,6 +9,9 @@ plugins {
     alias(libs.plugins.androidx.room)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
+
+    // Firebase Implementation
+    id("com.google.gms.google-services")
 }
 
 // Read Supabase credentials from local.properties (this file is NOT committed)
@@ -77,6 +80,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.datastore.preferences.core)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -113,4 +117,11 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.exifinterface)
+
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.biometric.compose)
+
+    // Firebase Implementation
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }

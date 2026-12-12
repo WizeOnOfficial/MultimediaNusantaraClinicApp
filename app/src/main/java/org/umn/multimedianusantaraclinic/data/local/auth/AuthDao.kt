@@ -3,13 +3,14 @@ package org.umn.multimedianusantaraclinic.data.local.auth
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AuthDao {
     @Transaction
-    @Query("SELECT * FROM auth WHERE id = :userId LIMIT 1")
+    @Query("SELECT * FROM auth WHERE id = :userId")
     fun observeUserProfile(userId: String): Flow<UserProfile?>
 
     @Query("SELECT * FROM auth LIMIT 1")
@@ -17,6 +18,9 @@ interface AuthDao {
 
     @Upsert
     suspend fun upsertAuth(auth: Auth)
+
+    @Update
+    suspend fun updateAuth(auth: Auth)
 
     @Upsert
     suspend fun upsertStudentInfo(studentInfo: StudentInfo)
@@ -38,6 +42,17 @@ interface AuthDao {
         studentInfo?.let { upsertStudentInfo(it) }
         allergy?.let { upsertAllergy(it) }
         healthCondition?.let { upsertHealthCondition(it) }
+    }
+
+    @Transaction
+    suspend fun replaceUserMedicalAndPhone(
+        updatedAuth: Auth,
+        allergy: Allergy,
+        healthCondition: HealthCondition
+    ) {
+        updateAuth(updatedAuth)
+        upsertAllergy(allergy)
+        upsertHealthCondition(healthCondition)
     }
 
     @Query("SELECT * FROM allergy WHERE syncStatus != 'SYNCED'")

@@ -2,7 +2,6 @@ package org.umn.multimedianusantaraclinic.notification
 
 import android.Manifest
 import android.app.AlarmManager
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -10,32 +9,80 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.umn.multimedianusantaraclinic.MainActivity
 import org.umn.multimedianusantaraclinic.R
 
 object ClinicNotificationHelper {
+    const val CHANNEL_EMERGENCY = "clinic_emergency_alerts"
+    const val CHANNEL_ACTIVITY = "clinic_activity_updates"
+    const val CHANNEL_ANNOUNCEMENTS = "clinic_announcements"
     const val CHANNEL_ID = "umn_clinic_reminders"
-    private const val CHANNEL_NAME = "Clinic & Prescription Reminders"
-    private const val CHANNEL_DESC = "Notifications for clinic services, appointments, and medicine reminders"
 
-    fun createNotificationChannel(context: Context) {
-        val importance = NotificationManager.IMPORTANCE_HIGH
-        val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
-            description = CHANNEL_DESC
-            enableVibration(true)
+    fun createChannels(context: Context) {
+        val manager = NotificationManagerCompat.from(context)
+
+        val emergencyChannel = NotificationChannelCompat.Builder(
+            CHANNEL_EMERGENCY,
+            NotificationManagerCompat.IMPORTANCE_HIGH
+        )
+            .setName("Campus Emergency Alerts")
+            .setDescription("Critical on-site safety alerts such as earthquakes or evacuations")
+            .setVibrationEnabled(true)
+            .setVibrationPattern(longArrayOf(0, 500, 250, 500, 250, 800))
+            .build()
+
+        val activityChannel = NotificationChannelCompat.Builder(
+            CHANNEL_ACTIVITY,
+            NotificationManagerCompat.IMPORTANCE_HIGH
+        )
+            .setName("Clinic Activity & Requests")
+            .setDescription("Updates on wheelchair requests, checkups, and sync status")
+            .setVibrationEnabled(true)
+            .build()
+
+        val announcementChannel = NotificationChannelCompat.Builder(
+            CHANNEL_ANNOUNCEMENTS,
+            NotificationManagerCompat.IMPORTANCE_DEFAULT
+        )
+            .setName("Clinic Announcements")
+            .setDescription("General notices from Multimedia Nusantara Clinic staff")
+            .setVibrationEnabled(true)
+            .build()
+
+        val reminderChannel = NotificationChannelCompat.Builder(
+            CHANNEL_ID,
+            NotificationManagerCompat.IMPORTANCE_HIGH
+        )
+            .setName("Clinic & Prescription Reminders")
+            .setDescription("Notifications for clinic services, appointments, and medicine reminders")
+            .setVibrationEnabled(true)
+            .build()
+
+        manager.createNotificationChannel(emergencyChannel)
+        manager.createNotificationChannel(activityChannel)
+        manager.createNotificationChannel(announcementChannel)
+        manager.createNotificationChannel(reminderChannel)
+
+        // Enable DND bypass on the native NotificationChannel (API 26+)
+        val nativeManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nativeManager.getNotificationChannel(CHANNEL_EMERGENCY)?.apply {
+            setBypassDnd(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            nativeManager.createNotificationChannel(this)
         }
-        val notificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.createNotificationChannel(channel)
     }
 
-    fun showInstantNotification(
+    fun showNotification(
         context: Context,
         notificationId: Int,
+        channelId: String,
         title: String,
-        message: String
+        body: String,
+        activityId: Int? = null,
+        isEmergency: Boolean = false
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ActivityCompat.checkSelfPermission(
@@ -46,8 +93,11 @@ object ClinicNotificationHelper {
         }
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (activityId != null) putExtra("activity_id", activityId)
+            if (isEmergency) putExtra("emergency_alert", true)
         }
+
         val pendingIntent = PendingIntent.getActivity(
             context,
             notificationId,
@@ -55,16 +105,34 @@ object ClinicNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.mipmap.ic_launcher_round)
             .setContentTitle(title)
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(if (isEmergency) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
+            .setCategory(if (isEmergency) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
+            .setAutoCancel(!isEmergency) // Keep emergency banner visible until user taps it
 
         NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+    }
+
+    // Backwards-compatible wrapper for existing instant reminder calls
+    fun showInstantNotification(
+        context: Context,
+        notificationId: Int,
+        title: String,
+        message: String
+    ) {
+        showNotification(
+            context = context,
+            notificationId = notificationId,
+            channelId = CHANNEL_ID,
+            title = title,
+            body = message
+        )
     }
 
     fun scheduleNotification(
@@ -72,7 +140,7 @@ object ClinicNotificationHelper {
         notificationId: Int,
         title: String,
         message: String,
-        delayMillis: Long = 5000L // Default 5 detik untuk simulasi
+        delayMillis: Long = 5000L
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, NotificationReceiver::class.java).apply {

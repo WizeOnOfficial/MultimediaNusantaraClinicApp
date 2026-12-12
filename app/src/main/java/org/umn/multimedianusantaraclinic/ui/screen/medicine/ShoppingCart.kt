@@ -1,7 +1,6 @@
 package org.umn.multimedianusantaraclinic.ui.screen.medicine
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,7 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -24,29 +22,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import java.text.NumberFormat
 import java.util.Locale
+
+@Composable
+fun ShoppingCartRoute(
+    onBackClick: () -> Unit,
+    onAddItemsClick: () -> Unit,
+    onOrderSuccess: () -> Unit,
+    viewModel: MedicineViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.orderSubmitted) {
+        if (uiState.orderSubmitted) {
+            uiState.onEvent(MedicineEvent.ConsumeOrderSubmission)
+            onOrderSuccess()
+        }
+    }
+
+    ShoppingCartScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onAddItemsClick = onAddItemsClick
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShoppingCartScreen(
-    navController: NavHostController = rememberNavController(),
-    viewModel: MedicineViewModel = hiltViewModel(),
+    uiState: MedicineUIState,
     onBackClick: () -> Unit = {},
-    onAddItemsClick: () -> Unit = {},
-    onRequestOrder: () -> Unit = {}
+    onAddItemsClick: () -> Unit = {}
 ) {
-    val cartItems = viewModel.cartItems
-    val totalPrice = viewModel.totalPrice
+    val cartItems = uiState.cartItems
+    val formattedTotal = uiState.formattedTotalPrice
     val scrollState = rememberScrollState()
-
-    val formattedTotal = remember(totalPrice) {
-        val formatter = NumberFormat.getInstance(Locale("in", "ID"))
-        "Rp${formatter.format(totalPrice)}"
-    }
 
     Scaffold(
         topBar = {
@@ -70,7 +84,10 @@ fun ShoppingCartScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        IconButton(onClick = onBackClick) {
+                        IconButton(
+                            onClick = onBackClick,
+                            enabled = !uiState.isSubmittingOrder
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
@@ -115,8 +132,8 @@ fun ShoppingCartScreen(
                     }
 
                     Button(
-                        onClick = onRequestOrder,
-                        enabled = cartItems.isNotEmpty(),
+                        onClick = { uiState.onEvent(MedicineEvent.SubmitOrder) },
+                        enabled = cartItems.isNotEmpty() && !uiState.isSubmittingOrder,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PrimaryGreen,
@@ -126,12 +143,20 @@ fun ShoppingCartScreen(
                             .width(180.dp)
                             .height(48.dp)
                     ) {
-                        Text(
-                            text = "REQUEST ORDER",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = Color.White
-                        )
+                        if (uiState.isSubmittingOrder) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White
+                            )
+                        } else {
+                            Text(
+                                text = "REQUEST ORDER",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -171,8 +196,13 @@ fun ShoppingCartScreen(
                 cartItems.forEach { item ->
                     CartItemCard(
                         item = item,
-                        onDecrease = { viewModel.updateQuantity(item.id, -1) },
-                        onIncrease = { viewModel.updateQuantity(item.id, 1) }
+                        enabled = !uiState.isSubmittingOrder,
+                        onDecrease = {
+                            uiState.onEvent(MedicineEvent.UpdateQuantity(item.id, -1))
+                        },
+                        onIncrease = {
+                            uiState.onEvent(MedicineEvent.UpdateQuantity(item.id, 1))
+                        }
                     )
                 }
             }
@@ -180,6 +210,7 @@ fun ShoppingCartScreen(
             // + ADD ITEMS button
             OutlinedButton(
                 onClick = onAddItemsClick,
+                enabled = !uiState.isSubmittingOrder,
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, PrimaryGreen),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryGreen),
@@ -242,6 +273,22 @@ fun ShoppingCartScreen(
                 }
             }
 
+            // Optional Pickup Note (Persists to medicine_order_details.pickup_note)
+            OutlinedTextField(
+                value = uiState.pickupNote,
+                onValueChange = { uiState.onEvent(MedicineEvent.PickupNoteChanged(it)) },
+                enabled = !uiState.isSubmittingOrder,
+                label = { Text("Pickup Note (Optional)") },
+                placeholder = { Text("e.g., Pick up after class at 13:00") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White
+                ),
+                maxLines = 2
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
 
             // Payment Summary Section
@@ -283,6 +330,14 @@ fun ShoppingCartScreen(
                 }
             }
 
+            if (uiState.orderError != null) {
+                Text(
+                    text = uiState.orderError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
         }
     }
@@ -291,12 +346,13 @@ fun ShoppingCartScreen(
 @Composable
 fun CartItemCard(
     item: MedicineItem,
+    enabled: Boolean = true,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit
 ) {
     val subtotal = item.rawPrice * item.quantity
     val formattedSubtotal = remember(subtotal) {
-        val formatter = NumberFormat.getInstance(Locale("in", "ID"))
+        val formatter = NumberFormat.getInstance(Locale.forLanguageTag("id-ID"))
         "Rp${formatter.format(subtotal)}"
     }
 
@@ -313,16 +369,16 @@ fun CartItemCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Image(
-                painter = painterResource(id = item.imageRes),
-                contentDescription = null,
+            AsyncImage(
+                model = item.imageUrl ?: item.imageRes,
+                contentDescription = item.name,
+                placeholder = painterResource(id = item.imageRes),
+                error = painterResource(id = item.imageRes),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(60.dp)
             )
 
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
                     style = MaterialTheme.typography.bodySmall,
@@ -357,6 +413,7 @@ fun CartItemCard(
                 ) {
                     IconButton(
                         onClick = onDecrease,
+                        enabled = enabled,
                         modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
@@ -374,14 +431,16 @@ fun CartItemCard(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
 
+                    val canIncrease = enabled && item.quantity < item.availableQuantity
                     IconButton(
                         onClick = onIncrease,
+                        enabled = canIncrease,
                         modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Increase",
-                            tint = PrimaryGreen,
+                            tint = if (canIncrease) PrimaryGreen else Color.LightGray,
                             modifier = Modifier.size(16.dp)
                         )
                     }

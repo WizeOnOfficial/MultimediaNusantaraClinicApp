@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
@@ -39,20 +38,13 @@ sealed class BottomNavItem(
     val title: String,
     val icon: ImageVector
 ) {
-    object Home : BottomNavItem(Screen.Home.route, "Home", Icons.Default.Home)
+    object Home : BottomNavItem(Screen.Dashboard.route, "Home", Icons.Default.Home)
     object Activity : BottomNavItem(Screen.ActivityList.route, "Activity", Icons.Default.DateRange)
     object Hotline : BottomNavItem(Screen.Hotline.route, "Hotline", Icons.Default.Phone)
     object Profile : BottomNavItem(Screen.Profile.route, "Profile", Icons.Default.Person)
     object Settings : BottomNavItem(Screen.Settings.route, "Settings", Icons.Default.Settings)
 }
 
-// Native Feature - Opens the phone app on user's phone. Not yet apply - UNUSED
-//fun triggerEmergencyCall(context: Context, phoneNumber: String = "112") {
-//    val intent = Intent(Intent.ACTION_DIAL).apply {
-//        data = Uri.parse("tel:$phoneNumber")
-//    }
-//    context.startActivity(intent)
-//}
 
 @Composable
 fun BottomNavbar(navController: NavHostController, modifier: Modifier) {

@@ -7,4 +7,7 @@ plugins {
     alias(libs.plugins.androidx.room) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.hilt) apply false
+
+    // Firebase Implementation
+    id("com.google.gms.google-services") version "4.6.0" apply false
 }

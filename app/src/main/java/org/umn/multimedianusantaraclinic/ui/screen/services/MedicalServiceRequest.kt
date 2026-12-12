@@ -1,13 +1,15 @@
 package org.umn.multimedianusantaraclinic.ui.screen.services
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,34 +17,100 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.umn.multimedianusantaraclinic.R
-import org.umn.multimedianusantaraclinic.data.ActivityRepository
-import org.umn.multimedianusantaraclinic.ui.component.activity.DetailItem
-import org.umn.multimedianusantaraclinic.ui.component.activity.ProgressStep
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityCategoryTab
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailContent
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailData
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityItemData
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
-import org.umn.multimedianusantaraclinic.ui.theme.Green80
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+@Composable
+fun MedicalServiceRequestRoute(
+    onBackClick: () -> Unit,
+    onSubmitSuccess: () -> Unit,
+    viewModel: MedicalServiceRequestVM = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.isSubmitted) {
+        if (uiState.isSubmitted) {
+            viewModel.consumeSubmission()
+            onSubmitSuccess()
+        }
+    }
+
+    MedicalServiceRequestScreen(
+        uiState = uiState,
+        onBackClick = onBackClick
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicalServiceRequestScreen(
-    onBackClick: () -> Unit = {},
-    onSubmitSuccess: () -> Unit = {}
+    uiState: MedicalServiceRequestUIState,
+    onBackClick: () -> Unit = {}
 ) {
-    var eventDate by remember { mutableStateOf("2026-11-01") }
-    var time by remember { mutableStateOf("08:00 AM") }
-    var reason by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("UMN Sports Hall") }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
     val scrollState = rememberScrollState()
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    var locationExpanded by remember { mutableStateOf(false) }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uiState.onDateSelected(datePickerState.selectedDateMillis)
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    if (showTimePicker) {
+        val timePickerState = rememberTimePickerState(
+            initialHour = 8,
+            initialMinute = 0,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Select Event Time", fontWeight = FontWeight.Bold) },
+            text = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TimePicker(state = timePickerState)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uiState.onTimeSelected(timePickerState.hour, timePickerState.minute)
+                        showTimePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -89,75 +157,27 @@ fun MedicalServiceRequestScreen(
                         .padding(16.dp)
                 ) {
                     Button(
-                        onClick = {
-                            try {
-                                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                                val parsedEventDate = sdf.parse(eventDate)
-                                val calendar = Calendar.getInstance()
-                                calendar.add(Calendar.DAY_OF_YEAR, 7)
-                                val minAllowedDate = calendar.time
-
-                                if (parsedEventDate != null && parsedEventDate.before(minAllowedDate)) {
-                                    errorMessage = "Event date must be at least 7 days before the requested service."
-                                    return@Button
-                                }
-                            } catch (e: Exception) {
-                                // Ignore parse exception for demo
-                            }
-
-                            errorMessage = null
-                            val id = "ID-${(1000..9999).random()}-${(1000..9999).random()}"
-                            val currentTime = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date())
-
-                            val item = ActivityItemData(
-                                id = id,
-                                title = "Medical Service Request",
-                                category = ActivityCategoryTab.SERVICES,
-                                subCategory = "Event Service",
-                                description = "Standby medical team requested for $location on $eventDate",
-                                status = ActivityStatus.PENDING,
-                                statusBgColor = Color(0xFFFFF3E0),
-                                lastUpdated = currentTime,
-                                icon = Icons.Default.MedicalServices,
-                                iconBgColor = Color(0xFFE0F7FA),
-                                iconTint = Color(0xFF1B9AAA)
-                            )
-
-                            val detail = ActivityDetailData(
-                                requestId = id,
-                                title = "Medical Service Request",
-                                date = "$eventDate, $time",
-                                status = ActivityStatus.PENDING,
-                                bannerResId = R.drawable.wheelchairbanner,
-                                bannerDescription = "Medical Service Banner",
-                                bannerBgColor = Green80,
-                                profileTitle = "Allocated Lead",
-                                profileName = "Pending Assignment",
-                                profileId = "Team-Pending",
-                                profileResId = R.drawable.profilepictureplaceholder,
-                                detailContent = ActivityDetailContent.TextDetails(
-                                    items = listOf(
-                                        DetailItem("Event Location", location),
-                                        DetailItem("Event Date & Time", "$eventDate at $time"),
-                                        DetailItem("Reason / Details", reason.ifBlank { "Standby clinic team for event" })
-                                    )
-                                ),
-                                progressSteps = listOf(
-                                    ProgressStep("Request submitted", Color(0xFFFFA726), true),
-                                    ProgressStep("Validating 7-day advance notice & staff allocation", Color(0xFFFFA726))
-                                )
-                            )
-
-                            ActivityRepository.addRequest(item, detail)
-                            onSubmitSuccess()
-                        },
+                        onClick = uiState.onSubmitClick,
+                        enabled = !uiState.isSubmitting,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
                     ) {
-                        Text("Submit Service Request", style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White
+                            )
+                        } else {
+                            Text(
+                                text = "Submit Service Request",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -177,13 +197,14 @@ fun MedicalServiceRequestScreen(
                 color = Color.Gray
             )
 
-            if (errorMessage != null) {
+            if (uiState.dateError != null) {
                 Surface(
                     color = Color(0xFFFFEBEE),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = errorMessage!!,
+                        text = uiState.dateError,
                         color = Color(0xFFD32F2F),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(12.dp)
@@ -191,41 +212,110 @@ fun MedicalServiceRequestScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = eventDate,
-                onValueChange = { eventDate = it },
-                label = { Text("Date of Event (YYYY-MM-DD)") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                isError = errorMessage != null
-            )
+            // Date of Event
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = uiState.formattedDate,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = !uiState.isSubmitting,
+                    label = { Text("Date of Event (YYYY-MM-DD)") },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.CalendarToday,
+                            contentDescription = "Select Date"
+                        )
+                    },
+                    isError = uiState.dateError != null,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(enabled = !uiState.isSubmitting) { showDatePicker = true }
+                )
+            }
 
-            OutlinedTextField(
-                value = time,
-                onValueChange = { time = it },
-                label = { Text("Time (HH:MM AM/PM)") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
+            // Time of Event
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = uiState.formattedTime,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = !uiState.isSubmitting,
+                    label = { Text("Time (HH:MM)") },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.AccessTime,
+                            contentDescription = "Select Time"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(enabled = !uiState.isSubmitting) { showTimePicker = true }
+                )
+            }
 
-            OutlinedTextField(
-                value = location,
-                onValueChange = { location = it },
-                label = { Text("Location of Event") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
+            // Location of Event (CampusLocation Enum Dropdown)
+            ExposedDropdownMenuBox(
+                expanded = locationExpanded,
+                onExpandedChange = { if (!uiState.isSubmitting) locationExpanded = !locationExpanded }
+            ) {
+                OutlinedTextField(
+                    value = uiState.selectedLocation.label,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = !uiState.isSubmitting,
+                    label = { Text("Location of Event") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationExpanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                ExposedDropdownMenu(
+                    expanded = locationExpanded,
+                    onDismissRequest = { locationExpanded = false }
+                ) {
+                    uiState.availableLocations.forEach { location ->
+                        DropdownMenuItem(
+                            text = { Text(location.label) },
+                            onClick = {
+                                uiState.onLocationChange(location)
+                                locationExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
 
+            // Reason / Event Details
             OutlinedTextField(
-                value = reason,
-                onValueChange = { reason = it },
+                value = uiState.reason,
+                onValueChange = uiState.onReasonChange,
+                enabled = !uiState.isSubmitting,
                 label = { Text("Reason / Event Details") },
+                isError = uiState.reasonError != null,
+                supportingText = uiState.reasonError?.let { { Text(it) } },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp),
                 shape = RoundedCornerShape(12.dp),
                 maxLines = 5
             )
+
+            if (uiState.submitError != null) {
+                Text(
+                    text = uiState.submitError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

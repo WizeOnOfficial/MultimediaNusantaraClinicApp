@@ -57,6 +57,13 @@ class MainVM @Inject constructor(
             initialValue = false
         )
 
+    val isDarkTheme: StateFlow<Boolean> = preferencesRepository.isDarkTheme
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
     fun completeIntroduction() {
         viewModelScope.launch {
             preferencesRepository.setHasSeenIntro(true)

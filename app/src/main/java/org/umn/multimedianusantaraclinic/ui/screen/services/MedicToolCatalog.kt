@@ -10,36 +10,40 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.HomeRepairService
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-data class MedicToolItem(
-    val id: String,
-    val name: String,
-    val description: String,
-    val availableCount: Int
-)
+@Composable
+fun MedicToolCatalogRoute(
+    onBackClick: () -> Unit,
+    onItemClick: (Int) -> Unit,
+    viewModel: MedicToolCatalogVM = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    MedicToolCatalogScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onItemClick = onItemClick
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicToolCatalogScreen(
+    uiState: MedicToolCatalogUIState,
     onBackClick: () -> Unit = {},
-    onItemClick: (String) -> Unit = {}
+    onItemClick: (Int) -> Unit = {}
 ) {
-    val tools = listOf(
-        MedicToolItem("tool_1", "First Aid Kit", "Complete emergency wound care and bandage kit", 12),
-        MedicToolItem("tool_2", "Blood Pressure Monitor", "Digital automatic sphygmomanometer", 5),
-        MedicToolItem("tool_3", "Stethoscope", "Acoustic medical stethoscope", 8),
-        MedicToolItem("tool_4", "Wheelchair", "Foldable standard patient wheelchair", 3),
-        MedicToolItem("tool_5", "Crutches", "Adjustable aluminum forearm crutches (pair)", 6),
-        MedicToolItem("tool_6", "Pulse Oximeter", "Fingertip blood oxygen saturation monitor", 10)
-    )
-
     Scaffold(
         topBar = {
             Box(
@@ -71,6 +75,18 @@ fun MedicToolCatalogScreen(
                         color = Color.White
                     )
                 }
+
+                IconButton(
+                    onClick = uiState.onRefresh,
+                    enabled = !uiState.isRefreshing
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Refresh Catalog",
+                        tint = Color.White
+                    )
+                }
+
             }
         }
     ) { innerPadding ->
@@ -89,57 +105,104 @@ fun MedicToolCatalogScreen(
                 )
             }
 
-            items(tools) { tool ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onItemClick(tool.id) },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Row(
+            if (uiState.isRefreshing && uiState.tools.isEmpty()) {
+                item {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Color(0xFF338111))
+                    }
+                }
+            } else if (uiState.tools.isEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = uiState.errorMessage ?: "No medical tools available in catalog.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.Gray
+                            )
+                            TextButton(onClick = uiState.onRefresh) {
+                                Text("Retry", color = Color(0xFF338111))
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(
+                    items = uiState.tools,
+                    key = { it.id }
+                ) { tool ->
+                    val isAvailable = tool.availableCount > 0
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(if (isAvailable) 1f else 0.6f)
+                            .clickable(enabled = isAvailable) { onItemClick(tool.id) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .background(Color(0xFFE0F7FA), CircleShape),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.HomeRepairService,
-                                    contentDescription = null,
-                                    tint = Color(0xFF1B9AAA)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = tool.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = tool.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Available: ${tool.availableCount} units",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color(0xFF338111),
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .background(Color(0xFFE0F7FA), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = tool.icon,
+                                        contentDescription = null,
+                                        tint = Color(0xFF1B9AAA)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = tool.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = tool.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.Gray
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = if (isAvailable) {
+                                            "Available: ${tool.availableCount} units"
+                                        } else {
+                                            "Out of stock"
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isAvailable) Color(0xFF338111) else Color(
+                                            0xFFD32F2F
+                                        ),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
                     }

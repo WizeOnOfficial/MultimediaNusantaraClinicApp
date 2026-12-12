@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -13,10 +14,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.umn.multimedianusantaraclinic.ui.screen.ActivityStatus
-import org.umn.multimedianusantaraclinic.ui.screen.color
-import org.umn.multimedianusantaraclinic.ui.screen.displayText
+import org.umn.multimedianusantaraclinic.data.components.ActivityStatus
+import org.umn.multimedianusantaraclinic.data.components.toDbEnumValue
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
+import org.umn.multimedianusantaraclinic.ui.theme.Red
+import org.umn.multimedianusantaraclinic.ui.theme.Yellow
+
+val ActivityStatus.displayText: String
+    get() = toDbEnumValue()
+
+val ActivityStatus.color: Color
+    get() = when (this) {
+        ActivityStatus.PENDING -> Color(0xFFFFA726)
+        ActivityStatus.APPROVED -> Color(0xFF338111)
+        ActivityStatus.REJECTED -> Red
+        ActivityStatus.ONGOING -> Yellow
+        ActivityStatus.COMPLETED -> Green80
+        ActivityStatus.CANCELLED -> Red
+    }
 
 @Composable
 fun ActivityDetailHeader(
@@ -27,23 +47,29 @@ fun ActivityDetailHeader(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()) {
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp)
             )
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
@@ -52,22 +78,28 @@ fun ActivityDetailHeader(
                 )
                 Text(
                     text = status.displayText,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = status.color
                 )
             }
         }
+
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()) {
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Text(
                 text = date,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.bodyMedium,
+                color = Gray
             )
             Text(
-                text = requestId,
-                style = MaterialTheme.typography.bodyLarge
+                text = "#$requestId",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = Gray
             )
         }
     }

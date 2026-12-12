@@ -1,13 +1,19 @@
 package org.umn.multimedianusantaraclinic.ui.screen.services
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.HomeRepairService
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,54 +21,114 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.umn.multimedianusantaraclinic.R
-import org.umn.multimedianusantaraclinic.data.ActivityRepository
-import org.umn.multimedianusantaraclinic.ui.component.activity.DetailItem
-import org.umn.multimedianusantaraclinic.ui.component.activity.ProgressStep
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityCategoryTab
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailContent
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailData
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityItemData
-import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityStatus
-import org.umn.multimedianusantaraclinic.ui.theme.Green80
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalTime
+
+@Composable
+fun MedicToolCheckoutRoute(
+    onBackClick: () -> Unit,
+    onSuccess: () -> Unit,
+    viewModel: MedicToolCheckoutVM = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.isSubmitted) {
+        if (uiState.isSubmitted) {
+            viewModel.consumeSubmission()
+            onSuccess()
+        }
+    }
+
+    MedicToolCheckoutScreen(
+        uiState = uiState,
+        onBackClick = onBackClick
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicToolCheckoutScreen(
-    toolId: String,
-    onBackClick: () -> Unit = {},
-    onSuccess: () -> Unit = {}
+    uiState: MedicToolCheckoutUIState,
+    onBackClick: () -> Unit = {}
 ) {
-    val toolName = when (toolId) {
-        "tool_1" -> "First Aid Kit"
-        "tool_2" -> "Blood Pressure Monitor"
-        "tool_3" -> "Stethoscope"
-        "tool_4" -> "Wheelchair"
-        "tool_5" -> "Crutches"
-        "tool_6" -> "Pulse Oximeter"
-        else -> "Medical Tool"
+    val scrollState = rememberScrollState()
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uiState.onEvent(CheckoutEvent.DateSelected(datePickerState.selectedDateMillis))
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
     }
 
-    var borrowDate by remember { mutableStateOf("2026-10-22") }
-    var borrowTime by remember { mutableStateOf("10:00 AM") }
-    var durationDays by remember { mutableStateOf("2") }
-    var organization by remember { mutableStateOf("BEM UMN") }
-
-    val scrollState = rememberScrollState()
+    if (showTimePicker) {
+        val initialTime = remember(uiState.formattedTime) {
+            runCatching { LocalTime.parse(uiState.formattedTime) }.getOrDefault(LocalTime.now())
+        }
+        val timePickerState = rememberTimePickerState(
+            initialHour = initialTime.hour,
+            initialMinute = initialTime.minute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Select Pickup Time", fontWeight = FontWeight.Bold) },
+            text = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TimePicker(state = timePickerState)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uiState.onEvent(CheckoutEvent.TimeSelected(timePickerState.hour, timePickerState.minute))
+                        showTimePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
                     .background(
                         color = Color(0xFF338111),
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 contentAlignment = Alignment.BottomStart
             ) {
@@ -70,7 +136,7 @@ fun MedicToolCheckoutScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = onBackClick, enabled = !uiState.isSubmitting) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
@@ -95,66 +161,31 @@ fun MedicToolCheckoutScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
                         .padding(16.dp)
                 ) {
                     Button(
-                        onClick = {
-                            val daysInt = durationDays.toIntOrNull() ?: 1
-                            val finalDays = if (daysInt > 3) 3 else daysInt
-
-                            val id = "ID-${(1000..9999).random()}-${(1000..9999).random()}"
-                            val currentTime = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date())
-
-                            val item = ActivityItemData(
-                                id = id,
-                                title = "Clinic Tools Request",
-                                category = ActivityCategoryTab.REQUESTS,
-                                subCategory = "Clinic Tools Request",
-                                description = "$toolName borrowed by $organization for $finalDays days",
-                                status = ActivityStatus.PENDING,
-                                statusBgColor = Color(0xFFFFF3E0),
-                                lastUpdated = currentTime,
-                                icon = Icons.Default.HomeRepairService,
-                                iconBgColor = Color(0xFFE0F7FA),
-                                iconTint = Color(0xFF1B9AAA)
-                            )
-
-                            val detail = ActivityDetailData(
-                                requestId = id,
-                                title = "Clinic Tools Request",
-                                date = "$borrowDate, $borrowTime",
-                                status = ActivityStatus.PENDING,
-                                bannerResId = R.drawable.wheelchairbanner,
-                                bannerDescription = "Tool Banner",
-                                bannerBgColor = Green80,
-                                profileTitle = "PIC Profile",
-                                profileName = organization,
-                                profileId = "Org-01",
-                                profileResId = R.drawable.profilepictureplaceholder,
-                                detailContent = ActivityDetailContent.TextDetails(
-                                    items = listOf(
-                                        DetailItem("Tool Name", toolName),
-                                        DetailItem("Borrow Date", borrowDate),
-                                        DetailItem("Duration", "$finalDays days (Max 3 days)"),
-                                        DetailItem("Organization", organization)
-                                    )
-                                ),
-                                progressSteps = listOf(
-                                    ProgressStep("Request submitted", Color(0xFFFFA726), true),
-                                    ProgressStep("Awaiting clinic approval & pickup", Color(0xFFFFA726))
-                                )
-                            )
-
-                            ActivityRepository.addRequest(item, detail)
-                            onSuccess()
-                        },
+                        onClick = { uiState.onEvent(CheckoutEvent.SubmitClicked) },
+                        enabled = !uiState.isSubmitting && uiState.isToolFound && uiState.availableQuantity > 0,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
                     ) {
-                        Text("Confirm Checkout", style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White
+                            )
+                        } else {
+                            Text(
+                                text = "Confirm Checkout",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -164,48 +195,225 @@ fun MedicToolCheckoutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
                 .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = "Checkout form for: $toolName",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF338111)
-            )
-
-            OutlinedTextField(
-                value = borrowDate,
-                onValueChange = { borrowDate = it },
-                label = { Text("Date of Borrow (YYYY-MM-DD)") },
+            // Selected Tool Summary Card
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(Color(0xFFE0F7FA), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = uiState.toolIcon,
+                            contentDescription = null,
+                            tint = Color(0xFF1B9AAA)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = uiState.toolName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF338111)
+                        )
+                        if (uiState.toolDescription.isNotBlank()) {
+                            Text(
+                                text = uiState.toolDescription,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.Gray
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (uiState.availableQuantity > 0) {
+                                "Available Stock: ${uiState.availableQuantity} units"
+                            } else {
+                                "Out of stock"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (uiState.availableQuantity > 0) Color(0xFF338111) else Color(0xFFD32F2F)
+                        )
+                    }
+                }
+            }
 
-            OutlinedTextField(
-                value = borrowTime,
-                onValueChange = { borrowTime = it },
-                label = { Text("Time (HH:MM AM/PM)") },
+            // Date of Borrow
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = uiState.formattedDate,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = !uiState.isSubmitting,
+                    label = { Text("Date of Borrow (YYYY-MM-DD)") },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.CalendarToday,
+                            contentDescription = "Select Date"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(enabled = !uiState.isSubmitting) { showDatePicker = true }
+                )
+            }
+
+            // Pickup Time
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = uiState.formattedTime,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = !uiState.isSubmitting,
+                    label = { Text("Pickup Time (HH:MM)") },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.AccessTime,
+                            contentDescription = "Select Time"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(enabled = !uiState.isSubmitting) { showTimePicker = true }
+                )
+            }
+
+            // Amount Needed Stepper
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Quantity Needed",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Max ${uiState.availableQuantity} units available",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray
+                        )
+                    }
 
-            OutlinedTextField(
-                value = durationDays,
-                onValueChange = { durationDays = it },
-                label = { Text("Duration in Days (Max 3 days)") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { uiState.onEvent(CheckoutEvent.AmountChanged(uiState.amountNeeded - 1)) },
+                            enabled = !uiState.isSubmitting && uiState.amountNeeded > 1
+                        ) {
+                            Icon(Icons.Default.Remove, contentDescription = "Decrease quantity")
+                        }
+                        Text(
+                            text = "${uiState.amountNeeded}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        FilledTonalIconButton(
+                            onClick = { uiState.onEvent(CheckoutEvent.AmountChanged(uiState.amountNeeded + 1)) },
+                            enabled = !uiState.isSubmitting && uiState.amountNeeded < uiState.availableQuantity
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Increase quantity")
+                        }
+                    }
+                }
+            }
 
+            if (uiState.amountError != null) {
+                Text(
+                    text = uiState.amountError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            // Duration in Days (1 - 3 Days)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Duration of Use (Max 3 Days)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    listOf(1, 2, 3).forEachIndexed { index, days ->
+                        SegmentedButton(
+                            selected = uiState.durationDays == days,
+                            onClick = { uiState.onEvent(CheckoutEvent.DurationChanged(days)) },
+                            enabled = !uiState.isSubmitting,
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = Color(0xFFE8F5E9),
+                                activeContentColor = Color(0xFF338111)
+                            )
+                        ) {
+                            Text(if (days == 1) "1 Day" else "$days Days")
+                        }
+                    }
+                }
+                if (uiState.durationError != null) {
+                    Text(
+                        text = uiState.durationError,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+
+            // Responsible Organization
             OutlinedTextField(
-                value = organization,
-                onValueChange = { organization = it },
+                value = uiState.organization,
+                onValueChange = { uiState.onEvent(CheckoutEvent.OrganizationChanged(it)) },
+                enabled = !uiState.isSubmitting,
+                singleLine = true,
                 label = { Text("Responsible Organization") },
+                placeholder = { Text("e.g., BEM UMN, HMTI, UKM") },
+                isError = uiState.organizationError != null,
+                supportingText = uiState.organizationError?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )
+
+            if (uiState.submitError != null) {
+                Text(
+                    text = uiState.submitError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

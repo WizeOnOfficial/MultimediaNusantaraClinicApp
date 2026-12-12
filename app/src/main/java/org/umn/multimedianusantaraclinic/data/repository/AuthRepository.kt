@@ -6,16 +6,20 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.google.firebase.messaging.FirebaseMessaging
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.umn.multimedianusantaraclinic.AppSyncScheduler
@@ -23,12 +27,18 @@ import org.umn.multimedianusantaraclinic.AuthSessionState
 import org.umn.multimedianusantaraclinic.data.components.SyncStatus
 import org.umn.multimedianusantaraclinic.data.local.auth.Allergy
 import org.umn.multimedianusantaraclinic.data.local.auth.AllergyCatalog
+import org.umn.multimedianusantaraclinic.data.local.auth.AllergyLookupDto
 import org.umn.multimedianusantaraclinic.data.local.auth.Auth
 import org.umn.multimedianusantaraclinic.data.local.auth.AuthDao
+import org.umn.multimedianusantaraclinic.data.local.auth.ConditionLookupDto
 import org.umn.multimedianusantaraclinic.data.local.auth.HealthCondition
 import org.umn.multimedianusantaraclinic.data.local.auth.HealthConditionCatalog
 import org.umn.multimedianusantaraclinic.data.local.auth.MajorCatalog
 import org.umn.multimedianusantaraclinic.data.local.auth.StudentInfo
+import org.umn.multimedianusantaraclinic.data.local.auth.StudentInfoDto
+import org.umn.multimedianusantaraclinic.data.local.auth.UserAllergyDto
+import org.umn.multimedianusantaraclinic.data.local.auth.UserConditionDto
+import org.umn.multimedianusantaraclinic.data.local.auth.UserDto
 import org.umn.multimedianusantaraclinic.data.local.auth.UserProfile
 import java.time.Instant
 import java.time.LocalDate
@@ -37,50 +47,6 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
-
-@Serializable
-data class UserDto(
-    @SerialName("user_id") val userId: Int? = null,
-    @SerialName("auth_id") val authId: String,
-    val role: String = "Student",
-    val name: String = "",
-    val email: String = "",
-    val phone: String = "",
-    @SerialName("birth_date") val birthDate: String = "2000-01-01",
-    @SerialName("avatar_url") val avatarUrl: String? = null
-)
-
-@Serializable
-data class StudentInfoDto(
-    @SerialName("user_id") val userId: Int,
-    val nim: String,
-    @SerialName("batch_year") val batchYear: Int,
-    val major: String
-)
-
-@Serializable
-data class AllergyLookupDto(
-    @SerialName("allergy_id") val allergyId: Int? = null,
-    @SerialName("allergy_name") val allergyName: String
-)
-
-@Serializable
-data class UserAllergyDto(
-    @SerialName("user_id") val userId: Int,
-    @SerialName("allergy_id") val allergyId: Int
-)
-
-@Serializable
-data class ConditionLookupDto(
-    @SerialName("health_condition_id") val conditionId: Int? = null,
-    @SerialName("health_condition_name") val conditionName: String
-)
-
-@Serializable
-data class UserConditionDto(
-    @SerialName("user_id") val userId: Int,
-    @SerialName("health_condition_id") val conditionId: Int
-)
 
 @Singleton
 class AuthRepository @Inject constructor(
@@ -158,6 +124,7 @@ class AuthRepository @Inject constructor(
             ?: throw IllegalStateException("Signed in, but no user ID was returned.")
 
         fetchAndCacheProfile(userId, normalizedEmail)
+        FirebaseMessaging.getInstance().subscribeToTopic("all_users")
     }
 
     /**
@@ -174,6 +141,58 @@ class AuthRepository @Inject constructor(
             password = password
         )
         return true
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeCurrentUserProfile(): Flow<UserProfile?> =
+        authDao.observeCurrentAuth().flatMapLatest { auth ->
+            if (auth == null) flowOf(null)
+            else authDao.observeUserProfile(auth.id)
+        }
+
+    suspend fun refreshCurrentProfile() {
+        val auth = authDao.observeCurrentAuth().first() ?: return
+        fetchAndCacheProfile(auth.id, auth.email)
+    }
+
+    suspend fun updateAvatarLocallyAndScheduleSync(localFileUri: String) {
+        val currentAuth = authDao.observeCurrentAuth().first()
+            ?: throw IllegalStateException("No active user session.")
+
+        authDao.updateAuth(
+            currentAuth.copy(
+                pendingAvatarUri = localFileUri,
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            )
+        )
+        appScheduler.enqueueProfileSync()
+    }
+
+    suspend fun updateMedicalAndContactLocallyAndScheduleSync(
+        phone: String,
+        allergyNames: List<String>,
+        conditionNames: List<String>
+    ) {
+        val currentAuth = authDao.observeCurrentAuth().first()
+            ?: throw IllegalStateException("No active user session.")
+
+        authDao.replaceUserMedicalAndPhone(
+            updatedAuth = currentAuth.copy(
+                phone = phone,
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            ),
+            allergy = Allergy(
+                userId = currentAuth.id,
+                allergy = allergyNames,
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            ),
+            healthCondition = HealthCondition(
+                userId = currentAuth.id,
+                healthCondition = conditionNames,
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            )
+        )
+        appScheduler.enqueueProfileSync()
     }
 
     /**
@@ -304,7 +323,9 @@ class AuthRepository @Inject constructor(
 
     suspend fun signOut() {
         pendingRegistration = null
-        runCatching { supabase.auth.signOut() }
+        runCatching {
+            supabase.auth.signOut()
+        }
         authDao.clearAuth()
     }
 
@@ -361,8 +382,6 @@ class AuthRepository @Inject constructor(
             healthCondition = conditionEntity
         )
     }
-
-    // ACCOUNT SETUP
 
     // ACCOUNT SETUP
 
@@ -494,6 +513,8 @@ class AuthRepository @Inject constructor(
             allergy = allergyEntity,
             healthCondition = conditionEntity
         )
+
+        FirebaseMessaging.getInstance().subscribeToTopic("all_users")
 
         // 2. Try syncing immediately to Supabase; on network failure, queue WorkManager
         try {

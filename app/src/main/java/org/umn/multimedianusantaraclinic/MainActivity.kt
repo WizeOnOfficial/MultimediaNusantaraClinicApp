@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
@@ -17,7 +18,7 @@ import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     @Inject lateinit var networkMonitor: NetworkMonitor
     private val mainVM: MainVM by viewModels()
@@ -30,10 +31,11 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
+            val isDarkTheme by mainVM.isDarkTheme.collectAsStateWithLifecycle()
             val isOnline by networkMonitor.isOnline
                 .collectAsStateWithLifecycle(initialValue = true)
 
-            MultimediaNusantaraClinicTheme {
+            MultimediaNusantaraClinicTheme(darkTheme = isDarkTheme) {
                 val startState by mainVM.startState.collectAsStateWithLifecycle()
                 val isSessionInvalidated by mainVM.isSessionInvalidated.collectAsStateWithLifecycle()
 

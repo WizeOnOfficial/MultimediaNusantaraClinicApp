@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,10 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.umn.multimedianusantaraclinic.R
-import org.umn.multimedianusantaraclinic.data.sampleActivities
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityListItem
-import org.umn.multimedianusantaraclinic.ui.screen.ActivityStatus
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
@@ -63,41 +63,26 @@ enum class ActivityCategoryTab(val displayName: String, val icon: ImageVector) {
     REPORTS("Reports", Icons.Default.ReportProblem)
 }
 
-data class ActivityItemData(
-    val id: String,
-    val title: String,
-    val category: ActivityCategoryTab,
-    val subCategory: String,
-    val description: String,
-    val status: ActivityStatus,
-    val statusBgColor: Color,
-    val lastUpdated: String,
-    val icon: ImageVector,
-    val iconBgColor: Color,
-    val iconTint: Color
-)
+@Composable
+fun ActivityListRoute(
+    onItemClick: (String) -> Unit,
+    viewModel: ActivityListVM = hiltViewModel<ActivityListVM>()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ActivityListScreen(
+        uiState = uiState,
+        onItemClick = onItemClick
+    )
+}
 
 @Composable
-fun ActivityListScreen(onItemClick: (String) -> Unit = {}) {
-    var selectedTab by remember { mutableStateOf(ActivityCategoryTab.ALL) }
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredActivities = remember(selectedTab, searchQuery) {
-        val baseList = if (selectedTab == ActivityCategoryTab.ALL) {
-            sampleActivities
-        } else {
-            sampleActivities.filter { it.category == selectedTab }
-        }
-        if (searchQuery.isBlank()) {
-            baseList
-        } else {
-            baseList.filter {
-                it.title.contains(searchQuery, ignoreCase = true) ||
-                        it.description.contains(searchQuery, ignoreCase = true) ||
-                        it.id.contains(searchQuery, ignoreCase = true)
-            }
-        }
-    }
+fun ActivityListScreen(
+    uiState: ActivityListUIState,
+    onItemClick: (String) -> Unit = {}
+) {
+    val selectedTab = uiState.selectedTab
+    val filteredActivities = uiState.filteredActivities
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -107,7 +92,7 @@ fun ActivityListScreen(onItemClick: (String) -> Unit = {}) {
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Green Header Banner with Search Bar overlapping bottom
+            // Green Header Banner
             item {
                 Box(
                     modifier = Modifier
@@ -147,7 +132,7 @@ fun ActivityListScreen(onItemClick: (String) -> Unit = {}) {
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null
                                     ) {
-                                        selectedTab = tab
+                                        uiState.onEvent(ActivityListEvent.TabSelected(tab))
                                     }
                                     .padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -172,9 +157,18 @@ fun ActivityListScreen(onItemClick: (String) -> Unit = {}) {
                 }
             }
 
-            // List or Empty State
+            // Loading, Empty State, or Activity List
             item {
-                if (filteredActivities.isEmpty()) {
+                if (uiState.isRefreshing && filteredActivities.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 64.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Color(0xFF338111))
+                    }
+                } else if (filteredActivities.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -237,6 +231,6 @@ fun ActivityListScreen(onItemClick: (String) -> Unit = {}) {
 @Composable
 fun ActivityPreview() {
     MultimediaNusantaraClinicTheme {
-        ActivityListScreen()
+        ActivityListScreen(uiState = ActivityListUIState())
     }
 }

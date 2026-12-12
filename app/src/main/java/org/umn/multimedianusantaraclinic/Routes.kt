@@ -2,7 +2,7 @@ package org.umn.multimedianusantaraclinic
 
 sealed class Screen(val route: String, val title: String) {
     object Introduction : Screen("introduction", "Introduction")
-    object Home : Screen("home", "Home")
+    object Dashboard : Screen("dashboard", "Dashboard")
     object SignIn : Screen("signin", "Sign In")
     object SignUp : Screen("signup", "Sign Up")
     object Profile : Screen("profile", "Profile")
@@ -24,7 +24,7 @@ sealed class Screen(val route: String, val title: String) {
     object MedicalAppointment : Screen("medical_appointment", "Medical Appointment")
     object MedicToolCatalog : Screen("medic_tool_catalog", "Medic Tool Catalog")
     object MedicToolCheckout : Screen("medic_tool_checkout/{toolId}", "Medic Tool Checkout") {
-        fun createRoute(toolId: String) = "medic_tool_checkout/$toolId"
+        fun createRoute(toolId: Int) = "medic_tool_checkout/$toolId"
     }
     object MedicalServiceRequest : Screen("medical_service_request", "Medical Service Request")
 
@@ -32,8 +32,8 @@ sealed class Screen(val route: String, val title: String) {
         fun createRoute(highlightId: String) = "highlight_detail/$highlightId"
     }
     object MedicineCatalog : Screen("medicine_catalog", "Request Medicine")
-    object MedicineDetail : Screen("medicine_detail/{medicineId}", "Medicine Detail") {
-        fun createRoute(medicineId: String) = "medicine_detail/$medicineId"
+    object MedicineDetails : Screen("medicine_detail/{medicineId}", "Medicine Detail") {
+        fun createRoute(medicineId: Int) = "medicine_detail/$medicineId"
     }
     object ShoppingCart : Screen("shopping_cart", "Shopping Cart")
 }
@@ -42,5 +42,6 @@ sealed class Graph(val route: String) {
     object Root : Graph("root_graph")
     object Auth : Graph("auth_graph")
     object Home : Graph("home_graph")
-    object Activity : Graph("auth_activity")
+    object Services : Graph("services_graph")
+    object Medicine : Graph("medicine_graph")
 }
