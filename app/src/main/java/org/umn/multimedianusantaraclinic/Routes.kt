@@ -36,6 +36,10 @@ sealed class Screen(val route: String, val title: String) {
         fun createRoute(medicineId: Int) = "medicine_detail/$medicineId"
     }
     object ShoppingCart : Screen("shopping_cart", "Shopping Cart")
+    object AccountManagement : Screen("account_management_admin", "Account Management")
+    object AccountDetail : Screen("account_detail/{userId}", "Account Detail") {
+        fun createRoute(userId: String) = "account_detail/$userId"
+    }
 }
 
 sealed class Graph(val route: String) {

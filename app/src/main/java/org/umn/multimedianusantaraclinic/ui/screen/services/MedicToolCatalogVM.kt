@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.umn.multimedianusantaraclinic.data.local.auth.MedicToolCatalog
 import org.umn.multimedianusantaraclinic.data.repository.ActivityRepository
+import org.umn.multimedianusantaraclinic.data.repository.AuthRepository
 import kotlin.coroutines.cancellation.CancellationException
 
 data class MedicToolItem(
@@ -28,11 +30,13 @@ data class MedicToolItem(
     val name: String,
     val description: String,
     val availableCount: Int,
-    val icon: ImageVector = Icons.Default.HomeRepairService
+    val icon: ImageVector = Icons.Default.HomeRepairService,
+    val iconName: String = "HomeRepairService"
 )
 
 data class MedicToolCatalogUIState(
     val tools: List<MedicToolItem> = emptyList(),
+    val isAdmin: Boolean = false,
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val onRefresh: () -> Unit = {}
@@ -40,27 +44,32 @@ data class MedicToolCatalogUIState(
 
 @HiltViewModel
 class MedicToolCatalogVM @Inject constructor(
-    private val activityRepository: ActivityRepository
+    private val activityRepository: ActivityRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _syncState = MutableStateFlow(CatalogSyncState())
 
     val uiState: StateFlow<MedicToolCatalogUIState> = combine(
         activityRepository.observeMedicToolCatalog(),
+        authRepository.currentAuth,
         _syncState
-    ) { entities, sync ->
+    ) { entities, auth, sync ->
+        val isAdmin = auth?.email?.lowercase() == "admin@umn.ac.id" || auth?.role.equals("Admin", ignoreCase = true)
         val mappedTools = entities.map { entity ->
             MedicToolItem(
                 id = entity.toolId,
                 name = entity.toolName,
                 description = entity.description,
                 availableCount = entity.availableQuantity,
-                icon = entity.iconName.toMedicToolIcon()
+                icon = entity.iconName.toMedicToolIcon(),
+                iconName = entity.iconName
             )
         }
 
         MedicToolCatalogUIState(
             tools = mappedTools,
+            isAdmin = isAdmin,
             isRefreshing = sync.isRefreshing,
             errorMessage = sync.errorMessage,
             onRefresh = ::refreshCatalog
@@ -76,6 +85,22 @@ class MedicToolCatalogVM @Inject constructor(
 
     init {
         refreshCatalog()
+    }
+
+    fun saveTool(tool: MedicToolCatalog) {
+        viewModelScope.launch {
+            try {
+                activityRepository.saveMedicTool(tool)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun deleteTool(toolId: Int) {
+        viewModelScope.launch {
+            try {
+                activityRepository.deleteMedicTool(toolId)
+            } catch (_: Exception) {}
+        }
     }
 
     private fun refreshCatalog() {

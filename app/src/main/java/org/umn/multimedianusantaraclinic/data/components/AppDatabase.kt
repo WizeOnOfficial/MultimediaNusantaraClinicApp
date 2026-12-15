@@ -57,7 +57,7 @@ import org.umn.multimedianusantaraclinic.data.local.auth.WheelchairRequestDetail
         HealthConditionCatalog::class,
         MajorCatalog::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

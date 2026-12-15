@@ -124,6 +124,57 @@ class ActivityRepository @Inject constructor(
         activityDetailsDao.upsertMedicineCatalog(remoteItems.map { it.toEntity() })
     }
 
+    suspend fun saveMedicTool(tool: MedicToolCatalog) {
+        activityDetailsDao.upsertMedicTool(tool)
+        try {
+            supabase.postgrest.from("medic_tool_catalog").upsert(
+                MedicToolCatalogDto(
+                    toolId = tool.toolId,
+                    toolName = tool.toolName,
+                    description = tool.description,
+                    availableQuantity = tool.availableQuantity,
+                    iconName = tool.iconName
+                )
+            )
+        } catch (_: Exception) {}
+    }
+
+    suspend fun deleteMedicTool(toolId: Int) {
+        activityDetailsDao.deleteMedicTool(toolId)
+        try {
+            supabase.postgrest.from("medic_tool_catalog").delete {
+                filter { eq("tool_id", toolId) }
+            }
+        } catch (_: Exception) {}
+    }
+
+    suspend fun saveMedicine(item: MedicineCatalog) {
+        activityDetailsDao.upsertMedicine(item)
+        try {
+            supabase.postgrest.from("medicine_catalog").upsert(
+                MedicineCatalogDto(
+                    medicineId = item.medicineId,
+                    medicineName = item.medicineName,
+                    category = item.category,
+                    composition = item.composition,
+                    indication = item.indication,
+                    price = item.price,
+                    availableQuantity = item.availableQuantity,
+                    imageUrl = item.imageUrl
+                )
+            )
+        } catch (_: Exception) {}
+    }
+
+    suspend fun deleteMedicine(medicineId: Int) {
+        activityDetailsDao.deleteMedicine(medicineId)
+        try {
+            supabase.postgrest.from("medicine_catalog").delete {
+                filter { eq("medicine_id", medicineId) }
+            }
+        } catch (_: Exception) {}
+    }
+
     suspend fun syncPendingActivities() {
         val authUid = supabase.auth.currentUserOrNull()?.id
             ?: authDao.observeCurrentAuth().first()?.id

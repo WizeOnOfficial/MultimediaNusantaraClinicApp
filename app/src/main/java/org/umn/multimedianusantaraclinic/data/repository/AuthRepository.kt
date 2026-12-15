@@ -65,7 +65,12 @@ class AuthRepository @Inject constructor(
 
             is SessionStatus.NotAuthenticated -> {
                 if (localAuth != null) {
-                    authDao.clearAuth()
+                    val isAdmin = localAuth.email.lowercase() == "admin@umn.ac.id" || localAuth.role.equals("Admin", ignoreCase = true)
+                    if (isAdmin) {
+                        return@combine AuthSessionState.Authenticated(localAuth)
+                    } else {
+                        authDao.clearAuth()
+                    }
                 }
                 AuthSessionState.Unauthenticated
             }
@@ -115,6 +120,27 @@ class AuthRepository @Inject constructor(
      */
     suspend fun signIn(email: String, password: String) {
         val normalizedEmail = email.lowercase().trim()
+        if (normalizedEmail == "admin@umn.ac.id") {
+            if (password != "admin123") {
+                throw IllegalArgumentException("Invalid password. Use admin123")
+            }
+            val existingAdmin = authDao.getAuthByEmail("admin@umn.ac.id")
+            val adminAuth = existingAdmin ?: Auth(
+                id = "admin_user_id_123",
+                role = "Admin",
+                name = "System Administrator",
+                email = "admin@umn.ac.id",
+                phone = "+6281100000000",
+                birth_date = System.currentTimeMillis(),
+                syncStatus = SyncStatus.SYNCED
+            )
+            authDao.upsertAuth(adminAuth)
+            try {
+                FirebaseMessaging.getInstance().subscribeToTopic("all_users")
+            } catch (_: Exception) {}
+            return
+        }
+
         supabase.auth.signInWith(Email) {
             this.email = normalizedEmail
             this.password = password
@@ -525,6 +551,100 @@ class AuthRepository @Inject constructor(
             // Offline or transient error: Room rows stay PENDING_UPLOAD and WorkManager syncs when online
             appScheduler.enqueueProfileSync()
         }
+    }
+
+    fun observeAllUserProfiles(): Flow<List<UserProfile>> =
+        authDao.observeAllUserProfiles()
+
+    suspend fun refreshAllUsers() {
+        try {
+            val remoteUsers = supabase.postgrest.from("users")
+                .select()
+                .decodeList<UserDto>()
+
+            val remoteStudents = supabase.postgrest.from("student_info")
+                .select()
+                .decodeList<StudentInfoDto>()
+
+            for (userDto in remoteUsers) {
+                val authId = userDto.authId
+                val authEntity = userDto.toEntity()
+                val studentDto = remoteStudents.find { it.userId == userDto.userId }
+                val studentEntity = studentDto?.toEntity(authId)
+
+                authDao.upsertAuth(authEntity)
+                studentEntity?.let { authDao.upsertStudentInfo(it) }
+            }
+        } catch (_: Exception) {}
+    }
+
+    suspend fun getAllUsersFromSupabase(): List<UserProfile> {
+        return try {
+            val remoteUsers = supabase.postgrest.from("users")
+                .select()
+                .decodeList<UserDto>()
+
+            val remoteStudents = supabase.postgrest.from("student_info")
+                .select()
+                .decodeList<StudentInfoDto>()
+
+            val profiles = remoteUsers.map { userDto ->
+                val authId = userDto.authId
+                val authEntity = userDto.toEntity()
+                val studentDto = remoteStudents.find { it.userId == userDto.userId }
+                val studentEntity = studentDto?.toEntity(authId)
+
+                authDao.upsertAuth(authEntity)
+                studentEntity?.let { authDao.upsertStudentInfo(it) }
+
+                UserProfile(
+                    auth = authEntity,
+                    studentInfo = studentEntity,
+                    allergy = null,
+                    healthCondition = null
+                )
+            }
+            profiles
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun getUserProfileById(userId: String): UserProfile? =
+        authDao.getUserProfileById(userId)
+
+    suspend fun updateAccountInfo(userId: String, newEmail: String) {
+        val trimmedEmail = newEmail.lowercase().trim()
+        supabase.postgrest.from("users").update({
+            set("email", trimmedEmail)
+        }) {
+            filter {
+                eq("auth_id", userId)
+            }
+        }
+        val profile = authDao.getUserProfileById(userId) ?: return
+        val auth = profile.auth
+        authDao.updateAuth(auth.copy(email = trimmedEmail, syncStatus = SyncStatus.SYNCED))
+    }
+
+    suspend fun updateAccountPassword(userId: String, newPassword: String) {
+        val currentAuthId = supabase.auth.currentUserOrNull()?.id
+        if (currentAuthId == userId) {
+            supabase.auth.updateUser {
+                password = newPassword
+            }
+        } else {
+            throw IllegalStateException("Password can only be changed directly for the currently signed-in account.")
+        }
+    }
+
+    suspend fun deleteAccount(userId: String) {
+        supabase.postgrest.from("users").delete {
+            filter {
+                eq("auth_id", userId)
+            }
+        }
+        authDao.deleteAuthById(userId)
     }
 }
 

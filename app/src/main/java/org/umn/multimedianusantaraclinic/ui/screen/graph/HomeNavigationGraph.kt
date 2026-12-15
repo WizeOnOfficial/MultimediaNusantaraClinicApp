@@ -20,6 +20,8 @@ import org.umn.multimedianusantaraclinic.ui.screen.ProfileScreen
 import org.umn.multimedianusantaraclinic.ui.screen.SettingsRoute
 import org.umn.multimedianusantaraclinic.ui.screen.SettingsScreen
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityListRoute
+import org.umn.multimedianusantaraclinic.ui.screen.admin.AccountDetailRoute
+import org.umn.multimedianusantaraclinic.ui.screen.admin.AccountManagementRoute
 
 @Composable
 fun HomeNavigationGraph(
@@ -109,6 +111,24 @@ fun HomeNavigationGraph(
                 onLogout = {
                     onLogoutToAuth()
                 }
+            )
+        }
+
+        composable(route = Screen.AccountManagement.route) {
+            AccountManagementRoute(
+                onBackClick = { navController.popBackStack() },
+                onAccountClick = { userId ->
+                    navController.navigate(Screen.AccountDetail.createRoute(userId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.AccountDetail.route,
+            arguments = listOf(navArgument("userId") { type = NavType.StringType })
+        ) {
+            AccountDetailRoute(
+                onBackClick = { navController.popBackStack() }
             )
         }
     }

@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.umn.multimedianusantaraclinic.R
+import org.umn.multimedianusantaraclinic.data.local.auth.MedicineCatalog
 import org.umn.multimedianusantaraclinic.data.repository.ActivityRepository
+import org.umn.multimedianusantaraclinic.data.repository.AuthRepository
 import org.umn.multimedianusantaraclinic.data.repository.MedicineCartLine
 import java.text.NumberFormat
 import java.util.Locale
@@ -49,10 +51,13 @@ sealed interface MedicineEvent {
     data object RefreshCatalog : MedicineEvent
     data object SubmitOrder : MedicineEvent
     data object ConsumeOrderSubmission : MedicineEvent
+    data class SaveMedicineItem(val item: MedicineCatalog) : MedicineEvent
+    data class DeleteMedicineItem(val medicineId: Int) : MedicineEvent
 }
 
 data class MedicineUIState(
     val medicines: List<MedicineItem> = emptyList(),
+    val isAdmin: Boolean = false,
     val searchQuery: String = "",
     val pickupNote: String = "",
     val recentlyAddedItem: MedicineItem? = null,
@@ -104,7 +109,8 @@ private data class MedicineTransientState(
 
 @HiltViewModel
 class MedicineViewModel @Inject constructor(
-    private val activityRepository: ActivityRepository
+    private val activityRepository: ActivityRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val rupiahFormatter = NumberFormat.getInstance(Locale.forLanguageTag("id-ID"))
@@ -115,8 +121,10 @@ class MedicineViewModel @Inject constructor(
     val uiState: StateFlow<MedicineUIState> = combine(
         activityRepository.observeMedicineCatalog(),
         _cartQuantities,
+        authRepository.currentAuth,
         _transient
-    ) { catalogEntities, cartMap, transient ->
+    ) { catalogEntities, cartMap, auth, transient ->
+        val isAdmin = auth?.email?.lowercase() == "admin@umn.ac.id" || auth?.role.equals("Admin", ignoreCase = true)
         val items = catalogEntities.map { entity ->
             val rawPriceInt = entity.price.toInt()
             val clampedQty = (cartMap[entity.medicineId] ?: 0)
@@ -140,6 +148,7 @@ class MedicineViewModel @Inject constructor(
 
         MedicineUIState(
             medicines = items,
+            isAdmin = isAdmin,
             searchQuery = transient.searchQuery,
             pickupNote = transient.pickupNote,
             recentlyAddedItem = transient.recentlyAddedItem,
@@ -184,6 +193,20 @@ class MedicineViewModel @Inject constructor(
             MedicineEvent.ConsumeOrderSubmission -> {
                 _transient.update { it.copy(orderSubmitted = false) }
             }
+            is MedicineEvent.SaveMedicineItem -> {
+                viewModelScope.launch {
+                    try {
+                        activityRepository.saveMedicine(event.item)
+                    } catch (_: Exception) {}
+                }
+            }
+            is MedicineEvent.DeleteMedicineItem -> {
+                viewModelScope.launch {
+                    try {
+                        activityRepository.deleteMedicine(event.medicineId)
+                    } catch (_: Exception) {}
+                }
+            }
         }
     }
 
@@ -209,9 +232,6 @@ class MedicineViewModel @Inject constructor(
         val currentQty = _cartQuantities.value[item.id] ?: 0
         if (currentQty == 0) {
             _cartQuantities.update { it + (item.id to 1) }
-            _transient.update {
-                it.copy(recentlyAddedItem = item.copy(isAddedToCart = true, quantity = 1))
-            }
         }
     }
 

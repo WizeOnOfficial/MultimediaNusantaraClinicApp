@@ -68,10 +68,17 @@ fun DashboardRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    DashboardScreen(
-        uiState = uiState,
-        onNavigateToRoute = onNavigateToRoute
-    )
+    if (uiState.isAdmin) {
+        AdminHomeScreen(
+            userName = uiState.firstName,
+            onNavigateToRoute = onNavigateToRoute
+        )
+    } else {
+        DashboardScreen(
+            uiState = uiState,
+            onNavigateToRoute = onNavigateToRoute
+        )
+    }
 }
 
 @Composable

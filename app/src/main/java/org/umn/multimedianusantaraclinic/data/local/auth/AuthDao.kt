@@ -13,8 +13,22 @@ interface AuthDao {
     @Query("SELECT * FROM auth WHERE id = :userId")
     fun observeUserProfile(userId: String): Flow<UserProfile?>
 
+    @Transaction
+    @Query("SELECT * FROM auth ORDER BY name ASC")
+    fun observeAllUserProfiles(): Flow<List<UserProfile>>
+
+    @Transaction
+    @Query("SELECT * FROM auth WHERE id = :userId LIMIT 1")
+    suspend fun getUserProfileById(userId: String): UserProfile?
+
+    @Query("DELETE FROM auth WHERE id = :userId")
+    suspend fun deleteAuthById(userId: String)
+
     @Query("SELECT * FROM auth LIMIT 1")
     fun observeCurrentAuth(): Flow<Auth?>
+
+    @Query("SELECT * FROM auth WHERE email = :email LIMIT 1")
+    suspend fun getAuthByEmail(email: String): Auth?
 
     @Upsert
     suspend fun upsertAuth(auth: Auth)

@@ -24,5 +24,6 @@ val defaultDashboardItems = listOf(
 data class DashboardUIState(
     val firstName: String = "Username",
     val avatarUrl: String? = null,
+    val isAdmin: Boolean = false,
     val services: List<DashboardItemData> = defaultDashboardItems
 )

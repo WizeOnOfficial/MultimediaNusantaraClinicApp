@@ -23,13 +23,22 @@ class DashboardVM @Inject constructor(
 
     val uiState: StateFlow<DashboardUIState> = repo.currentAuth
         .map { auth ->
-            val firstName = auth?.name
-                ?.trim()
-                ?.split("\\s+".toRegex())
-                ?.firstOrNull { it.isNotBlank() }
-                ?: "Username"
+            val isAdmin = auth?.email?.lowercase() == "admin@umn.ac.id" ||
+                          auth?.role.equals("Admin", ignoreCase = true)
 
-            DashboardUIState(firstName = firstName)
+            val firstName = when {
+                isAdmin -> "Admin"
+                else -> auth?.name
+                    ?.trim()
+                    ?.split("\\s+".toRegex())
+                    ?.firstOrNull { it.isNotBlank() }
+                    ?: "Username"
+            }
+
+            DashboardUIState(
+                firstName = firstName,
+                isAdmin = isAdmin
+            )
         }
         .stateIn(
             scope = viewModelScope,

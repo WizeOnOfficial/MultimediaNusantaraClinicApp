@@ -120,6 +120,12 @@ interface ActivityDetailsDao {
     suspend fun upsertMedicToolCatalog(tools: List<MedicToolCatalog>)
 
     @Upsert
+    suspend fun upsertMedicTool(tool: MedicToolCatalog)
+
+    @Query("DELETE FROM medic_tool_catalog WHERE toolId = :toolId")
+    suspend fun deleteMedicTool(toolId: Int)
+
+    @Upsert
     suspend fun upsertMedicToolDetails(details: MedicToolDetails)
 
     @Upsert
@@ -195,6 +201,12 @@ interface ActivityDetailsDao {
 
     @Upsert
     suspend fun upsertMedicineCatalog(items: List<MedicineCatalog>)
+
+    @Upsert
+    suspend fun upsertMedicine(item: MedicineCatalog)
+
+    @Query("DELETE FROM medicine_catalog WHERE medicineId = :medicineId")
+    suspend fun deleteMedicine(medicineId: Int)
 
     @Query(
         """
