@@ -2,6 +2,7 @@ package org.umn.multimedianusantaraclinic.data.repository
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -25,6 +26,7 @@ import org.umn.multimedianusantaraclinic.data.components.ExtraAssistance
 import org.umn.multimedianusantaraclinic.data.components.MisconductType
 import org.umn.multimedianusantaraclinic.data.components.ServiceDuration
 import org.umn.multimedianusantaraclinic.data.components.SyncStatus
+import org.umn.multimedianusantaraclinic.data.components.toActivityStatus
 import org.umn.multimedianusantaraclinic.data.components.toDbEnumValue
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityAttachment
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityDetailsDao
@@ -48,13 +50,16 @@ import org.umn.multimedianusantaraclinic.data.local.auth.RemoteActivityPullDto
 import org.umn.multimedianusantaraclinic.data.local.auth.UserDto
 import org.umn.multimedianusantaraclinic.data.local.auth.UserIdLookupDto
 import org.umn.multimedianusantaraclinic.data.local.auth.WheelchairRequestDetails
+import org.umn.multimedianusantaraclinic.data.local.auth.toActivityType
 import org.umn.multimedianusantaraclinic.data.local.auth.toDto
 import org.umn.multimedianusantaraclinic.data.local.auth.toEntity
 import org.umn.multimedianusantaraclinic.data.local.auth.toParentEntity
+import org.umn.multimedianusantaraclinic.notification.ClinicNotificationHelper
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale.filter
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 
 // FOR MEDICINE
 data class MedicineCartLine(
@@ -72,6 +77,7 @@ class ActivityRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val activityDetailsDao: ActivityDetailsDao,
     private val authDao: AuthDao,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val supabase: SupabaseClient,
     private val appScheduler: AppSyncScheduler
 ) {
@@ -223,6 +229,17 @@ class ActivityRepository @Inject constructor(
         }
     }
 
+    private suspend fun pushAndScheduleSync() {
+        try {
+            syncPendingActivities()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ActivityRepository", "Immediate sync failed; queuing WorkManager", e)
+            appScheduler.enqueueActivitySync()
+        }
+    }
+
     private suspend fun syncPendingAttachmentsForActivity(
         item: ActivityWithDetails,
         remoteActivityId: Int,
@@ -308,6 +325,10 @@ class ActivityRepository @Inject constructor(
             if (dto.clientActivityId in unsyncedIds) return@forEach
 
             val localId = dto.clientActivityId
+            val previousStatus = activityDetailsDao.getActivityWithDetails(localId)?.activity?.status
+            val newStatus = dto.activityStatus.toActivityStatus()
+            val mappedType = dto.activityType.toActivityType()
+
             activityDetailsDao.upsertFullActivity(
                 activity = dto.toParentEntity(authUid),
                 wheelchairRequest = dto.wheelchair?.toEntity(localId),
@@ -338,6 +359,18 @@ class ActivityRepository @Inject constructor(
                 }.orEmpty(),
                 attachments = dto.attachments.map { it.toEntity(localId) }
             )
+
+            if (previousStatus != null && previousStatus != newStatus) {
+                ClinicNotificationHelper.showActivityStatusNotification(
+                    context = context,
+                    userPreferencesRepository = userPreferencesRepository,
+                    clientActivityId = localId,
+                    remoteActivityId = dto.activityId,
+                    activityLabel = mappedType.label,
+                    newStatusLabel = newStatus.toDbEnumValue(),
+                    staffName = dto.responsibleUser?.name
+                )
+            }
         }
     }
 
@@ -373,7 +406,7 @@ class ActivityRepository @Inject constructor(
         )
 
         // 3. Enqueue WorkManager to push status update to Supabase
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
     suspend fun submitLeaveOfAbsence(
         absenceDateMillis: Long,
@@ -435,7 +468,7 @@ class ActivityRepository @Inject constructor(
         )
 
         // 2. Enqueue WorkManager to push activity rows + attachment when online
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
 
     suspend fun submitMedicalCheckup(
@@ -479,7 +512,7 @@ class ActivityRepository @Inject constructor(
         )
 
         // 2. Schedule WorkManager to sync to Supabase when online
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
 
     suspend fun submitMedicalService(
@@ -527,7 +560,7 @@ class ActivityRepository @Inject constructor(
         )
 
         // 2. Schedule WorkManager to sync to Supabase when online
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
 
     suspend fun submitMisconductReport(
@@ -570,7 +603,7 @@ class ActivityRepository @Inject constructor(
         )
 
         // 2. Schedule WorkManager to sync to Supabase when online
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
 
     suspend fun submitWheelchairRequest(
@@ -618,7 +651,7 @@ class ActivityRepository @Inject constructor(
         )
 
         // 2. Schedule WorkManager to sync to Supabase when online
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
 
     suspend fun submitMedicToolRequest(
@@ -667,7 +700,7 @@ class ActivityRepository @Inject constructor(
         activityDetailsDao.decrementToolStockLocally(toolId = toolId, amount = amountNeeded)
 
         // 2. Enqueue WorkManager to push request & trigger remote stock update
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
 
     suspend fun submitMedicineOrder(
@@ -732,6 +765,6 @@ class ActivityRepository @Inject constructor(
         }
 
         // 2. Schedule WorkManager to sync order & decrement remote stock
-        appScheduler.enqueueActivitySync()
+        pushAndScheduleSync()
     }
 }

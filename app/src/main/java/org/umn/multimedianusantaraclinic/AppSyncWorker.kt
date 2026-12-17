@@ -23,6 +23,7 @@ class AppSyncWorker @AssistedInject constructor(
             activityRepository.syncPendingActivities()
             Result.success()
         } catch (e: Exception) {
+            android.util.Log.e("ActivitySyncWorker", "Activity sync failed (attempt $runAttemptCount)", e)
             Result.retry()
         }
     }

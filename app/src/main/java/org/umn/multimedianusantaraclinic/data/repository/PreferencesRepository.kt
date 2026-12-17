@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,7 @@ class UserPreferencesRepository @Inject constructor(
     private object Keys {
         val HAS_SEEN_INTRO = booleanPreferencesKey("has_seen_intro")
         val GENERAL_NOTIFICATIONS = booleanPreferencesKey("general_notifications_enabled")
+        val NOTIFIED_TRANSITIONS = stringSetPreferencesKey("notified_activity_transitions")
         val DARK_THEME = booleanPreferencesKey("dark_theme_enabled")
     }
 
@@ -56,5 +58,17 @@ class UserPreferencesRepository @Inject constructor(
         dataStore.edit { prefs ->
             prefs[Keys.DARK_THEME] = enabled
         }
+    }
+
+    suspend fun tryClaimNotificationTransition(transitionKey: String): Boolean {
+        var claimed = false
+        dataStore.edit { prefs ->
+            val existing = prefs[Keys.NOTIFIED_TRANSITIONS] ?: emptySet()
+            if (transitionKey !in existing) {
+                claimed = true
+                prefs[Keys.NOTIFIED_TRANSITIONS] = (existing.toList().takeLast(49) + transitionKey).toSet()
+            }
+        }
+        return claimed
     }
 }

@@ -6,16 +6,20 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import org.umn.multimedianusantaraclinic.Screen
 import org.umn.multimedianusantaraclinic.ui.component.BottomNavbar
 import org.umn.multimedianusantaraclinic.ui.screen.graph.HomeNavigationGraph
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 
 @Composable
 fun HomeScreen(
+    pendingActivityId: String? = null,
+    onConsumePendingActivityId: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
     onLogout: () -> Unit = {}
 ) {

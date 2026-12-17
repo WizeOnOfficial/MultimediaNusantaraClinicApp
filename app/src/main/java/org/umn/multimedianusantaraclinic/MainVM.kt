@@ -18,7 +18,10 @@ import org.umn.multimedianusantaraclinic.data.repository.UserPreferencesReposito
 
 sealed interface AppStartState {
     data object Loading : AppStartState
-    data class Ready(val startDestination: String) : AppStartState
+    data class Ready(
+        val startDestination: String,
+        val accountSetupEmail: String? = null
+    ) : AppStartState
 }
 
 @HiltViewModel
@@ -36,7 +39,10 @@ class MainVM @Inject constructor(
             !hasSeenIntro -> AppStartState.Ready(Screen.Introduction.route)
             session is AuthSessionState.Authenticated -> AppStartState.Ready(Graph.Home.route)
             session is AuthSessionState.NeedsAccountSetup ->
-                AppStartState.Ready(Screen.AccountSetup.createRoute(session.email))
+                AppStartState.Ready(
+                    startDestination = Graph.Auth.route,
+                    accountSetupEmail = session.email
+                )
             else -> AppStartState.Ready(Graph.Auth.route)
         }
     }
