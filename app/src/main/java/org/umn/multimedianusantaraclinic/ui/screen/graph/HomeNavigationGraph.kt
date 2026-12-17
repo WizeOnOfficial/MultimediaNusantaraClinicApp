@@ -1,6 +1,7 @@
 package org.umn.multimedianusantaraclinic.ui.screen.graph
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -25,9 +26,19 @@ import org.umn.multimedianusantaraclinic.ui.screen.admin.AccountManagementRoute
 
 @Composable
 fun HomeNavigationGraph(
+    pendingActivityId: String? = null,
+    onConsumePendingActivityId: () -> Unit = {},
     navController: NavHostController,
     onLogoutToAuth: () -> Unit = {}
 ) {
+    LaunchedEffect(pendingActivityId) {
+        val targetId = pendingActivityId ?: return@LaunchedEffect
+        navController.navigate(Screen.ActivityDetail.createRoute(targetId)) {
+            launchSingleTop = true
+        }
+        onConsumePendingActivityId()
+    }
+
     NavHost(
         navController = navController,
         route = Graph.Home.route,

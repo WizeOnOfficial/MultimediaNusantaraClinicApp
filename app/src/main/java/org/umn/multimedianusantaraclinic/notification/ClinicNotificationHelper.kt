@@ -12,8 +12,10 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.flow.first
 import org.umn.multimedianusantaraclinic.MainActivity
 import org.umn.multimedianusantaraclinic.R
+import org.umn.multimedianusantaraclinic.data.repository.UserPreferencesRepository
 
 object ClinicNotificationHelper {
     const val CHANNEL_EMERGENCY = "clinic_emergency_alerts"
@@ -75,6 +77,44 @@ object ClinicNotificationHelper {
         }
     }
 
+    suspend fun showActivityStatusNotification(
+        context: Context,
+        userPreferencesRepository: UserPreferencesRepository,
+        clientActivityId: String,
+        remoteActivityId: Int? = null,
+        activityLabel: String,
+        newStatusLabel: String,
+        staffName: String? = null
+    ) {
+        if (!userPreferencesRepository.generalNotificationsEnabled.first()) return
+
+        val transitionKey = "$clientActivityId:${newStatusLabel.lowercase()}"
+        if (!userPreferencesRepository.tryClaimNotificationTransition(transitionKey)) return
+
+        val staffSuffix = staffName?.takeIf { it.isNotBlank() }?.let { " by $it" }.orEmpty()
+        val body = when (newStatusLabel.lowercase()) {
+            "approved" -> "Your $activityLabel has been approved$staffSuffix."
+            "rejected" -> "Your $activityLabel was rejected$staffSuffix. Tap to view details."
+            "ongoing" -> "Your $activityLabel is now ongoing$staffSuffix."
+            "completed" -> "Your $activityLabel has been completed$staffSuffix."
+            "cancelled" -> "Your $activityLabel has been cancelled."
+            else -> "Your $activityLabel status is now $newStatusLabel."
+        }
+
+        val notificationId = 20_000 + (remoteActivityId ?: (clientActivityId.hashCode() and 0x7FFFFFFF))
+
+        showNotification(
+            context = context,
+            notificationId = notificationId,
+            channelId = CHANNEL_ACTIVITY,
+            title = "$activityLabel • $newStatusLabel",
+            body = body,
+            activityId = remoteActivityId,
+            clientActivityId = clientActivityId,
+            isEmergency = false
+        )
+    }
+
     fun showNotification(
         context: Context,
         notificationId: Int,
@@ -82,6 +122,7 @@ object ClinicNotificationHelper {
         title: String,
         body: String,
         activityId: Int? = null,
+        clientActivityId: String? = null,
         isEmergency: Boolean = false
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -95,6 +136,7 @@ object ClinicNotificationHelper {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (activityId != null) putExtra("activity_id", activityId)
+            if (clientActivityId != null) putExtra("client_activity_id", clientActivityId)
             if (isEmergency) putExtra("emergency_alert", true)
         }
 

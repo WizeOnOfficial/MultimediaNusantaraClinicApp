@@ -76,6 +76,11 @@ class AccountSetupVM @Inject constructor(
         _uiState.update { it.copy(showExitDialog = false) }
     }
 
+    fun cancelSetupAndSignOut() {
+        viewModelScope.launch {
+            runCatching { authRepository.signOut() }
+        }
+    }
     fun confirmExitToSignIn() {
         viewModelScope.launch {
             _uiState.update { it.copy(showExitDialog = false, isSubmitting = true) }

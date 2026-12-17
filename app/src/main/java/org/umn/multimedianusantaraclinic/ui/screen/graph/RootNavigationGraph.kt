@@ -14,7 +14,10 @@ import org.umn.multimedianusantaraclinic.ui.screen.auth.IntroductionScreen
 @Composable
 fun RootNavigationGraph(
     navController: NavHostController,
+    pendingActivityId: String? = null,
+    onConsumePendingActivityId: () -> Unit = {},
     startDestination: String,
+    accountSetupEmail: String? = null,
     isSessionInvalidated: Boolean,
     onCompleteIntroduction: () -> Unit
 ) {
@@ -26,6 +29,14 @@ fun RootNavigationGraph(
         if (isSessionInvalidated && isInHomeGraph) {
             navController.navigate(Graph.Auth.route) {
                 popUpTo(Graph.Home.route) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(accountSetupEmail) {
+        if (!accountSetupEmail.isNullOrBlank()) {
+            navController.navigate(Screen.AccountSetup.createRoute(accountSetupEmail)) {
                 launchSingleTop = true
             }
         }
@@ -49,6 +60,8 @@ fun RootNavigationGraph(
         authNavigationGraph(navController = navController)
         composable(route = Graph.Home.route) {
             HomeScreen(
+                pendingActivityId = pendingActivityId,
+                onConsumePendingActivityId = onConsumePendingActivityId,
                 onLogout = {
                     navController.navigate(Graph.Auth.route) {
                         popUpTo(Graph.Home.route) { inclusive = true }

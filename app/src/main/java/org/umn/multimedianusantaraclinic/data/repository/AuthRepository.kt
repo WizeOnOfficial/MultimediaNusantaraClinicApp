@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.umn.multimedianusantaraclinic.AppSyncScheduler
@@ -77,17 +78,28 @@ class AuthRepository @Inject constructor(
 
             is SessionStatus.Authenticated -> {
                 val sessionUser = status.session.user
-                when {
-                    localAuth == null ->
-                        AuthSessionState.NeedsAccountSetup(sessionUser?.email.orEmpty())
-                    localAuth.id != sessionUser?.id -> {
-                        authDao.clearAuth()
-                        AuthSessionState.Unauthenticated
+                val resolvedAuth = when {
+                    localAuth != null && localAuth.id == sessionUser?.id -> localAuth
+                    sessionUser != null -> {
+                        if (localAuth != null) authDao.clearAuth()
+                        try {
+                            fetchAndCacheProfile(sessionUser.id, sessionUser.email.orEmpty())
+                            authDao.observeCurrentAuth().first()
+                        } catch (e: Exception) {
+                            android.util.Log.e("AuthRepository", "fetchAndCacheProfile failed", e)
+                            null
+                        }
                     }
-                    localAuth.name.isBlank() ->
-                        AuthSessionState.NeedsAccountSetup(localAuth.email)
+
+                    else -> null
+                }
+
+                when {
+                    resolvedAuth == null || resolvedAuth.name.isBlank() ->
+                        AuthSessionState.NeedsAccountSetup(sessionUser?.email.orEmpty())
+
                     else ->
-                        AuthSessionState.Authenticated(localAuth)
+                        AuthSessionState.Authenticated(resolvedAuth)
                 }
             }
 
@@ -321,7 +333,8 @@ class AuthRepository @Inject constructor(
         // 2. Sync unsynced Health Conditions (Master lookup + user_health_condition junction)
         val unsyncedConditions = authDao.getUnsyncedHealthConditions()
         for (item in unsyncedConditions) {
-            val cleanedNames = item.healthCondition.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            val cleanedNames =
+                item.healthCondition.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             if (cleanedNames.isNotEmpty()) {
                 supabase.postgrest.from("health_condition").upsert(
                     cleanedNames.map { ConditionLookupDto(conditionName = it) }
@@ -355,6 +368,25 @@ class AuthRepository @Inject constructor(
         authDao.clearAuth()
     }
 
+    suspend fun syncFcmToken(explicitToken: String? = null) {
+        val authUid = supabase.auth.currentUserOrNull()?.id
+            ?: authDao.observeCurrentAuth().first()?.id
+            ?: return
+
+        val token = explicitToken
+            ?: runCatching {
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().token.await()
+            }.getOrNull()
+            ?: return
+
+        runCatching {
+            supabase.postgrest.from("users")
+                .update({ set("fcm_token", token) }) {
+                    filter { eq("auth_id", authUid) }
+                }
+        }
+    }
+
     private suspend fun fetchAndCacheProfile(authUid: String, fallbackEmail: String) {
         val remoteUser = supabase.postgrest.from("users")
             .select { filter { eq("auth_id", authUid) } }
@@ -381,12 +413,23 @@ class AuthRepository @Inject constructor(
 
         val conditionEntity = dbUserId?.let { id ->
             val conditionNames = supabase.postgrest.from("user_health_condition")
-                .select(Columns.raw("health_condition(health_condition_name)")) { filter { eq("user_id", id) } }
+                .select(Columns.raw("health_condition(health_condition_name)")) {
+                    filter {
+                        eq(
+                            "user_id",
+                            id
+                        )
+                    }
+                }
                 .decodeList<Map<String, ConditionLookupDto?>>()
                 .mapNotNull { it["health_condition"]?.conditionName }
 
             if (conditionNames.isNotEmpty()) {
-                HealthCondition(userId = authUid, healthCondition = conditionNames, syncStatus = SyncStatus.SYNCED)
+                HealthCondition(
+                    userId = authUid,
+                    healthCondition = conditionNames,
+                    syncStatus = SyncStatus.SYNCED
+                )
             } else null
         }
 
@@ -407,6 +450,8 @@ class AuthRepository @Inject constructor(
             allergy = allergyEntity,
             healthCondition = conditionEntity
         )
+
+        syncFcmToken()
     }
 
     // ACCOUNT SETUP
@@ -483,14 +528,18 @@ class AuthRepository @Inject constructor(
             }
             authUid = supabase.auth.currentUserOrNull()?.id
                 ?: throw IllegalStateException("Account created, please verify your email before signing in.")
+
             // Clear immediately after auth.users creation so retries don't re-trigger signUpWith
             pendingRegistration = null
         } else {
+            val currentUser = supabase.auth.currentUserOrNull()
             val existingAuth = authDao.observeCurrentAuth().first()
-            authUid = supabase.auth.currentUserOrNull()?.id
+            authUid = currentUser?.id
                 ?: existingAuth?.id
                         ?: throw IllegalStateException("No authenticated session found. Please sign in again.")
-            resolvedEmail = existingAuth?.email?.ifBlank { fallbackEmail } ?: fallbackEmail
+            resolvedEmail = currentUser?.email?.takeIf { it.isNotBlank() }
+                ?: existingAuth?.email?.takeIf { it.isNotBlank() }
+                        ?: fallbackEmail.lowercase().trim()
         }
 
         val isStudent = role.equals("Student", ignoreCase = true)
@@ -532,7 +581,7 @@ class AuthRepository @Inject constructor(
             )
         } else null
 
-        // 1. Offline-first atomic save to Room
+        // 1. Offline-first atomic save to Room (immediately unlocks Graph.Home via observeCurrentAuth)
         authDao.upsertFullProfile(
             auth = authEntity,
             studentInfo = studentEntity,
@@ -542,13 +591,13 @@ class AuthRepository @Inject constructor(
 
         FirebaseMessaging.getInstance().subscribeToTopic("all_users")
 
-        // 2. Try syncing immediately to Supabase; on network failure, queue WorkManager
+        // 2. Push full profile to Supabase; on network failure, queue WorkManager
         try {
             syncPendingChanges()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Offline or transient error: Room rows stay PENDING_UPLOAD and WorkManager syncs when online
+            android.util.Log.e("AuthRepository", "syncPendingChanges failed during setup", e)
             appScheduler.enqueueProfileSync()
         }
     }

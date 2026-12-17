@@ -53,7 +53,7 @@ fun AccountSetupRoute(
     }
 
     BackHandler(enabled = true) {
-        viewModel.onBackPressed()
+        viewModel.cancelSetupAndSignOut()
     }
 
     AccountSetupScreen(
