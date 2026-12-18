@@ -169,28 +169,86 @@ fun ReportMisconductScreen(
                 color = Color.Gray
             )
 
-            Button(
-                onClick = uiState.onSubmitClick,
-                enabled = !uiState.isSubmitting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
+            var typeExpanded by remember { mutableStateOf(false) }
+            var locationExpanded by remember { mutableStateOf(false) }
+
+            ExposedDropdownMenuBox(
+                expanded = typeExpanded,
+                onExpandedChange = { typeExpanded = it }
             ) {
-                if (uiState.isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        strokeWidth = 2.dp,
-                        color = Color.White
-                    )
-                } else {
-                    Text(
-                        text = "Submit Report",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White
-                    )
+                OutlinedTextField(
+                    value = uiState.selectedType.label,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Incident Type") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeExpanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                )
+                ExposedDropdownMenu(
+                    expanded = typeExpanded,
+                    onDismissRequest = { typeExpanded = false }
+                ) {
+                    uiState.availableTypes.forEach { type ->
+                        DropdownMenuItem(
+                            text = { Text(type.label) },
+                            onClick = {
+                                uiState.onTypeChange(type)
+                                typeExpanded = false
+                            }
+                        )
+                    }
                 }
+            }
+
+            ExposedDropdownMenuBox(
+                expanded = locationExpanded,
+                onExpandedChange = { locationExpanded = it }
+            ) {
+                OutlinedTextField(
+                    value = uiState.selectedLocation.label,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Location") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationExpanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                )
+                ExposedDropdownMenu(
+                    expanded = locationExpanded,
+                    onDismissRequest = { locationExpanded = false }
+                ) {
+                    uiState.availableLocations.forEach { location ->
+                        DropdownMenuItem(
+                            text = { Text(location.label) },
+                            onClick = {
+                                uiState.onLocationChange(location)
+                                locationExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = uiState.description,
+                onValueChange = uiState.onDescriptionChange,
+                label = { Text("Description") },
+                placeholder = { Text("Describe what happened...") },
+                isError = uiState.descriptionError != null,
+                supportingText = uiState.descriptionError?.let { err -> { Text(err) } },
+                minLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            uiState.submitError?.let { error ->
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }

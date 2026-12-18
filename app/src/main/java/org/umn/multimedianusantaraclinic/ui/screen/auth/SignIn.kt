@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,10 +34,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -110,6 +113,7 @@ fun SignInScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable() { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    var showForgotPasswordDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -269,11 +273,29 @@ fun SignInScreen(
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
                             .padding(top = 8.dp)
-                            .clickable(enabled = !uiState.loading) { onForgotPasswordClick?.invoke() },
+                            .clickable(enabled = !uiState.loading) {
+                                showForgotPasswordDialog = true
+                                onForgotPasswordClick?.invoke()
+                            },
                         color = Cyan40
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
+
+                    if (showForgotPasswordDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showForgotPasswordDialog = false },
+                            title = { Text("Forgot Password") },
+                            text = {
+                                Text("Please contact the admin via admin@umn.ac.id to reset your password.")
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showForgotPasswordDialog = false }) {
+                                    Text("OK")
+                                }
+                            }
+                        )
+                    }
 
                     Button(
                         onClick = {

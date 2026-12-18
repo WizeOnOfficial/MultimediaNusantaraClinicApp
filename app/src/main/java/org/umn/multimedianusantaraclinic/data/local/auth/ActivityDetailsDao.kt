@@ -35,6 +35,10 @@ interface ActivityDetailsDao {
     fun observeAllActivities(userId: String): Flow<List<ActivityWithDetails>>
 
     @Transaction
+    @Query("SELECT * FROM activity_list ORDER BY createdAt DESC")
+    fun observeAllActivitiesUnfiltered(): Flow<List<ActivityWithDetails>>
+
+    @Transaction
     @Query(
         """
         SELECT * FROM activity_list 

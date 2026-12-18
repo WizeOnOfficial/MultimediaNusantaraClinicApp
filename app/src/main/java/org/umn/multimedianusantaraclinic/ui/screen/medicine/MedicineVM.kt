@@ -229,10 +229,7 @@ class MedicineViewModel @Inject constructor(
 
     private fun addToCart(item: MedicineItem) {
         if (item.availableQuantity <= 0) return
-        val currentQty = _cartQuantities.value[item.id] ?: 0
-        if (currentQty == 0) {
-            _cartQuantities.update { it + (item.id to 1) }
-        }
+        updateQuantity(item.id, 1)
     }
 
     private fun updateQuantity(medicineId: Int, delta: Int) {

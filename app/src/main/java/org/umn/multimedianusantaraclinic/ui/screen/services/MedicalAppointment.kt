@@ -248,7 +248,7 @@ fun MedicalAppointmentScreen(
                                 ActivityStatus.ONGOING -> Triple(
                                     Color(0xFFE3F2FD),
                                     Color(0xFF1565C0),
-                                    "Ongoing"
+                                    "Scheduled"
                                 )
                                 ActivityStatus.PENDING -> Triple(
                                     Color(0xFFFFF3E0),

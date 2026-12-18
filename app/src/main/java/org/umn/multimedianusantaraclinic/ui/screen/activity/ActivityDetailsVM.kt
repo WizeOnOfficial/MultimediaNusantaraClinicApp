@@ -18,6 +18,7 @@ import org.umn.multimedianusantaraclinic.data.components.ActivityStatus
 import org.umn.multimedianusantaraclinic.data.components.ActivityType
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityWithDetails
 import org.umn.multimedianusantaraclinic.data.repository.ActivityRepository
+import org.umn.multimedianusantaraclinic.data.repository.AuthRepository
 import org.umn.multimedianusantaraclinic.ui.component.activity.DetailItem
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProductItem
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProgressStep
@@ -32,7 +33,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ActivityDetailsVM @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val activityRepository: ActivityRepository
+    private val activityRepository: ActivityRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val activityId: String = checkNotNull(savedStateHandle["activityId"])
@@ -41,19 +43,58 @@ class ActivityDetailsVM @Inject constructor(
     private val rupiahFormatter = NumberFormat.getInstance(Locale.forLanguageTag("id-ID"))
 
     private val _transient = MutableStateFlow(DetailsTransientState())
+    private val _staffList = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+    private val _isUpdating = MutableStateFlow(false)
+    private val _resolvedAttachmentUrl = MutableStateFlow<String?>(null)
+
+    init {
+        viewModelScope.launch {
+            runCatching {
+                activityRepository.syncPendingActivities()
+            }
+        }
+        viewModelScope.launch {
+            runCatching {
+                _staffList.value = activityRepository.getStaffMembers().map { it.id to it.name.ifBlank { it.email } }
+            }
+        }
+        viewModelScope.launch {
+            activityRepository.observeActivityDetail(activityId).collect { relation ->
+                val firstAttachment = relation?.attachments?.firstOrNull()
+                if (firstAttachment != null) {
+                    _resolvedAttachmentUrl.value = activityRepository.getAttachmentDownloadUrl(
+                        remotePath = firstAttachment.remoteStoragePath,
+                        localUri = firstAttachment.localUri
+                    )
+                }
+            }
+        }
+    }
 
     val uiState: StateFlow<ActivityDetailsUIState> = combine(
         activityRepository.observeActivityDetail(activityId),
-        _transient
-    ) { relation, transient ->
+        authRepository.currentAuth,
+        _transient,
+        _staffList,
+        _isUpdating
+    ) { relation, currentAuth, transient, staffList, isUpdating ->
         val status = relation?.activity?.status
-        val cancellable = status == ActivityStatus.PENDING || status == ActivityStatus.ONGOING
+        val isAdmin = currentAuth?.role?.equals("Admin", ignoreCase = true) == true
+        val cancellable = !isAdmin &&
+            relation?.activity?.activityType != ActivityType.MISCONDUCT_REPORT &&
+            (status == ActivityStatus.PENDING || status == ActivityStatus.ONGOING || status == ActivityStatus.APPROVED)
+        val rejectionReason = if (status == ActivityStatus.REJECTED) relation?.activity?.notes else null
 
         ActivityDetailsUIState(
             detailData = relation?.toActivityDetailData(),
+            activityType = relation?.activity?.activityType,
+            isAdmin = isAdmin,
+            staffList = staffList,
+            rejectionReason = rejectionReason,
             canCancel = cancellable,
             showCancelConfirmDialog = transient.showCancelDialog,
             isCancelling = transient.isCancelling,
+            isUpdating = isUpdating,
             errorMessage = transient.errorMessage,
             onEvent = ::onEvent
         )
@@ -72,6 +113,68 @@ class ActivityDetailsVM @Inject constructor(
                 _transient.update { it.copy(showCancelDialog = false) }
             }
             ActivityDetailsEvent.ConfirmCancelRequest -> confirmCancel()
+            ActivityDetailsEvent.AdminAcceptClicked -> handleAdminAccept()
+            is ActivityDetailsEvent.AdminRejectConfirmed -> handleAdminReject(event.reason)
+            is ActivityDetailsEvent.AdminAssignStaff -> handleAdminAssignStaff(event.staffName, event.staffAvatarUri)
+            ActivityDetailsEvent.AdminCompleteClicked -> handleAdminComplete()
+        }
+    }
+
+    private fun handleAdminAccept() {
+        val type = uiState.value.activityType ?: return
+        val targetStatus = when (type) {
+            ActivityType.WHEELCHAIR_REQUEST,
+            ActivityType.MEDICAL_SERVICE_REQUEST,
+            ActivityType.MEDICAL_TOOLS,
+            ActivityType.MEDICAL_CHECKUP,
+            ActivityType.LEAVE_OF_ABSENCE,
+            ActivityType.MEDICINE_REQUEST -> ActivityStatus.APPROVED
+            else -> return
+        }
+        runAdminAction {
+            activityRepository.adminUpdateActivityStatus(activityId, targetStatus)
+        }
+    }
+
+    private fun handleAdminReject(reason: String) {
+        val type = uiState.value.activityType ?: return
+        val restoreStock = type == ActivityType.MEDICAL_TOOLS
+        runAdminAction {
+            activityRepository.adminUpdateActivityStatus(
+                activityId = activityId,
+                newStatus = ActivityStatus.REJECTED,
+                reasonNote = reason,
+                restoreMedicToolStock = restoreStock
+            )
+        }
+    }
+
+    private fun handleAdminAssignStaff(staffName: String, staffAvatarUri: String?) {
+        runAdminAction {
+            activityRepository.adminAssignStaff(activityId, staffName, staffAvatarUri)
+        }
+    }
+
+    private fun handleAdminComplete() {
+        runAdminAction {
+            activityRepository.adminUpdateActivityStatus(activityId, ActivityStatus.COMPLETED)
+        }
+    }
+
+    private fun runAdminAction(block: suspend () -> Unit) {
+        if (_isUpdating.value) return
+        viewModelScope.launch {
+            _isUpdating.value = true
+            _transient.update { it.copy(errorMessage = null) }
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _transient.update { it.copy(errorMessage = e.message ?: "Failed to update request.") }
+            } finally {
+                _isUpdating.value = false
+            }
         }
     }
 
@@ -125,6 +228,10 @@ class ActivityDetailsVM @Inject constructor(
             }
         }
 
+        val firstAttachment = attachments.firstOrNull()
+        val attachmentUrl = _resolvedAttachmentUrl.value
+            ?: firstAttachment?.localUri?.takeIf { it.isNotBlank() }
+
         return ActivityDetailData(
             requestId = activity.id.take(8).uppercase(Locale.US),
             title = activity.activityType.label,
@@ -138,7 +245,9 @@ class ActivityDetailsVM @Inject constructor(
             profileId = profileId,
             profileResId = R.drawable.profilepictureplaceholder,
             detailContent = content,
-            progressSteps = buildProgressSteps(activity.status)
+            progressSteps = buildProgressSteps(activity.status),
+            attachmentUrl = attachmentUrl,
+            attachmentName = firstAttachment?.fileName
         )
     }
 

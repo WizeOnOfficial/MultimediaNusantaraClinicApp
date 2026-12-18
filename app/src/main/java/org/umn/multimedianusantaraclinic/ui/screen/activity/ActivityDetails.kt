@@ -1,11 +1,19 @@
 package org.umn.multimedianusantaraclinic.ui.screen
 
 import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,12 +31,15 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,9 +47,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,6 +70,8 @@ import org.umn.multimedianusantaraclinic.ui.component.activity.ProductDetailList
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProductItem
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProgressTracker
 import org.umn.multimedianusantaraclinic.ui.component.activity.TextDetailList
+import org.umn.multimedianusantaraclinic.data.components.ActivityStatus
+import org.umn.multimedianusantaraclinic.data.components.ActivityType
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsEvent
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsUIState
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsVM
@@ -129,6 +147,9 @@ fun ActivityDetailsScreen(
     onReportIssueClick: () -> Unit = {}
 ) {
     val data = uiState.detailData
+    var showRejectDialog by remember { mutableStateOf(false) }
+    var rejectReasonInput by remember { mutableStateOf("") }
+    var showAssignStaffDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -170,16 +191,121 @@ fun ActivityDetailsScreen(
                             .padding(horizontal = 16.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        OutlinedButton(
-                            onClick = onReportIssueClick,
-                            enabled = !uiState.isCancelling,
-                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                        ) {
-                            Text("Report an issue", style = MaterialTheme.typography.bodyLarge)
+                        if (uiState.isAdmin) {
+                            val isFinalApproved = data?.status == ActivityStatus.APPROVED &&
+                                (uiState.activityType == ActivityType.LEAVE_OF_ABSENCE ||
+                                    uiState.activityType == ActivityType.MEDICINE_REQUEST)
+                            if (data != null &&
+                                uiState.activityType != ActivityType.MISCONDUCT_REPORT &&
+                                !isFinalApproved &&
+                                data.status != ActivityStatus.COMPLETED &&
+                                data.status != ActivityStatus.REJECTED &&
+                                data.status != ActivityStatus.CANCELLED
+                            ) {
+                                Button(
+                                    onClick = {
+                                        rejectReasonInput = ""
+                                        showRejectDialog = true
+                                    },
+                                    enabled = !uiState.isUpdating,
+                                    colors = ButtonDefaults.buttonColors(Red),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    Text("Reject", style = MaterialTheme.typography.bodyLarge, color = White)
+                                }
+                            }
+                        } else if (uiState.activityType != ActivityType.MISCONDUCT_REPORT) {
+                            OutlinedButton(
+                                onClick = onReportIssueClick,
+                                enabled = !uiState.isCancelling,
+                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                            ) {
+                                Text("Report an issue", style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+
+                        uiState.rejectionReason?.takeIf { it.isNotBlank() }?.let { reason ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Rejection Reason",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Red
+                                    )
+                                    Text(
+                                        text = reason,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color(0xFF5D1F1F)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (uiState.isAdmin && data != null && data.status != ActivityStatus.COMPLETED && data.status != ActivityStatus.REJECTED && data.status != ActivityStatus.CANCELLED) {
+                            val type = uiState.activityType
+                            if (type != null && type != ActivityType.MISCONDUCT_REPORT) {
+                                when (data.status) {
+                                    ActivityStatus.PENDING -> {
+                                        Button(
+                                            onClick = { uiState.onEvent(ActivityDetailsEvent.AdminAcceptClicked) },
+                                            enabled = !uiState.isUpdating,
+                                            colors = ButtonDefaults.buttonColors(Color(0xFF338111)),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(48.dp)
+                                        ) {
+                                            Text("Approve", color = White)
+                                        }
+                                    }
+                                    ActivityStatus.APPROVED, ActivityStatus.ONGOING -> {
+                                        if (type == ActivityType.WHEELCHAIR_REQUEST || type == ActivityType.MEDICAL_SERVICE_REQUEST) {
+                                            OutlinedButton(
+                                                onClick = { showAssignStaffDialog = true },
+                                                enabled = !uiState.isUpdating,
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(48.dp)
+                                            ) {
+                                                Text("Assign Staff")
+                                            }
+                                        }
+                                        if (type == ActivityType.WHEELCHAIR_REQUEST ||
+                                            type == ActivityType.MEDICAL_SERVICE_REQUEST ||
+                                            type == ActivityType.MEDICAL_TOOLS ||
+                                            type == ActivityType.MEDICAL_CHECKUP
+                                        ) {
+                                            Button(
+                                                onClick = { uiState.onEvent(ActivityDetailsEvent.AdminCompleteClicked) },
+                                                enabled = !uiState.isUpdating,
+                                                colors = ButtonDefaults.buttonColors(Color(0xFF338111)),
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(48.dp)
+                                            ) {
+                                                Text("Complete Request", color = White)
+                                            }
+                                        }
+                                    }
+                                    else -> Unit
+                                }
+                            }
                         }
 
                         if (uiState.canCancel) {
@@ -251,23 +377,31 @@ fun ActivityDetailsScreen(
                     )
                 }
 
-                item {
-                    BannerCard(
-                        imagePainter = painterResource(data.bannerResId),
-                        contentDescription = data.bannerDescription,
-                        modifier = Modifier,
-                        backgroundColor = data.bannerBgColor
-                    )
+                if (uiState.activityType != ActivityType.MISCONDUCT_REPORT) {
+                    item {
+                        BannerCard(
+                            imagePainter = painterResource(data.bannerResId),
+                            contentDescription = data.bannerDescription,
+                            modifier = Modifier,
+                            backgroundColor = data.bannerBgColor
+                        )
+                    }
                 }
 
-                item {
-                    ActivityProfileCard(
-                        title = data.profileTitle,
-                        name = data.profileName,
-                        userId = data.profileId,
-                        imagePainter = painterResource(data.profileResId),
-                        modifier = Modifier,
-                    )
+                if (uiState.activityType != ActivityType.LEAVE_OF_ABSENCE &&
+                    uiState.activityType != ActivityType.MEDICAL_TOOLS &&
+                    uiState.activityType != ActivityType.MEDICINE_REQUEST &&
+                    uiState.activityType != ActivityType.MISCONDUCT_REPORT
+                ) {
+                    item {
+                        ActivityProfileCard(
+                            title = data.profileTitle,
+                            name = data.profileName,
+                            userId = data.profileId,
+                            imagePainter = painterResource(data.profileResId),
+                            modifier = Modifier,
+                        )
+                    }
                 }
 
                 item {
@@ -288,13 +422,132 @@ fun ActivityDetailsScreen(
                     }
                 }
 
-                item {
-                    ActivityCard(title = "Activity Progress", modifier = Modifier) {
-                        ProgressTracker(steps = data.progressSteps)
+                if (uiState.activityType == ActivityType.LEAVE_OF_ABSENCE && (!data.attachmentUrl.isNullOrBlank() || !data.attachmentName.isNullOrBlank())) {
+                    item {
+                        val context = LocalContext.current
+                        ActivityCard(title = "Evidence Attachment", modifier = Modifier) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = data.attachmentName ?: "Leave of Absence Evidence",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Button(
+                                    onClick = {
+                                        val url = data.attachmentUrl ?: return@Button
+                                        runCatching {
+                                            if (url.startsWith("http://") || url.startsWith("https://")) {
+                                                val request = DownloadManager.Request(Uri.parse(url))
+                                                    .setTitle(data.attachmentName ?: "Leave of Absence Evidence")
+                                                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                                    .setDestinationInExternalPublicDir(
+                                                        Environment.DIRECTORY_DOWNLOADS,
+                                                        data.attachmentName ?: "evidence_${System.currentTimeMillis()}.jpg"
+                                                    )
+                                                val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                                dm.enqueue(request)
+                                            } else {
+                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                }
+                                                context.startActivity(intent)
+                                            }
+                                        }
+                                    },
+                                    enabled = !data.attachmentUrl.isNullOrBlank(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Download Evidence")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (uiState.activityType != ActivityType.MISCONDUCT_REPORT) {
+                    item {
+                        ActivityCard(title = "Activity Progress", modifier = Modifier) {
+                            ProgressTracker(steps = data.progressSteps)
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (showRejectDialog) {
+        val requiresReason = uiState.activityType != ActivityType.LEAVE_OF_ABSENCE
+        AlertDialog(
+            onDismissRequest = { showRejectDialog = false },
+            title = { Text("Reject Request") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Please enter the reason for rejecting this request.")
+                    OutlinedTextField(
+                        value = rejectReasonInput,
+                        onValueChange = { rejectReasonInput = it },
+                        label = { Text("Reasoning") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uiState.onEvent(ActivityDetailsEvent.AdminRejectConfirmed(rejectReasonInput.trim()))
+                        showRejectDialog = false
+                    },
+                    enabled = !requiresReason || rejectReasonInput.isNotBlank()
+                ) {
+                    Text("Reject", color = Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRejectDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showAssignStaffDialog) {
+        var staffNameInput by remember { mutableStateOf("") }
+
+        AlertDialog(
+            onDismissRequest = { showAssignStaffDialog = false },
+            title = { Text("Assign Staff") },
+            text = {
+                OutlinedTextField(
+                    value = staffNameInput,
+                    onValueChange = { staffNameInput = it },
+                    label = { Text("Staff Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uiState.onEvent(
+                            ActivityDetailsEvent.AdminAssignStaff(
+                                staffName = staffNameInput.trim(),
+                                staffAvatarUri = null
+                            )
+                        )
+                        showAssignStaffDialog = false
+                    },
+                    enabled = staffNameInput.isNotBlank()
+                ) {
+                    Text("Assign")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAssignStaffDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

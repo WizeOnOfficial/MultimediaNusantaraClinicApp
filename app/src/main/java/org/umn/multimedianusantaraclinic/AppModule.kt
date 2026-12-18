@@ -39,26 +39,6 @@ object AppModule {
             "mnc_database"
         )
             .fallbackToDestructiveMigration(dropAllTables = true)
-            .addCallback(object : androidx.room.RoomDatabase.Callback() {
-                private fun seed(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                    db.execSQL(
-                        """
-                        INSERT OR IGNORE INTO auth (id, role, name, email, phone, birth_date, syncStatus)
-                        VALUES ('admin_user_id_123', 'Admin', 'System Administrator', 'admin@umn.ac.id', '+6281100000000', 0, 'SYNCED');
-                        """.trimIndent()
-                    )
-                }
-
-                override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                    super.onCreate(db)
-                    seed(db)
-                }
-
-                override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                    super.onOpen(db)
-                    seed(db)
-                }
-            })
             .build()
     }
 

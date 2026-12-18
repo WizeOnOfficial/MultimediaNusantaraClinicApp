@@ -28,6 +28,7 @@ import org.umn.multimedianusantaraclinic.data.components.ServiceDuration
 import org.umn.multimedianusantaraclinic.data.components.SyncStatus
 import org.umn.multimedianusantaraclinic.data.components.toActivityStatus
 import org.umn.multimedianusantaraclinic.data.components.toDbEnumValue
+import org.umn.multimedianusantaraclinic.data.local.auth.Auth
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityAttachment
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityDetailsDao
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityDetailsDto
@@ -58,6 +59,7 @@ import org.umn.multimedianusantaraclinic.notification.ClinicNotificationHelper
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale.filter
+import kotlin.time.Duration.Companion.minutes
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -84,8 +86,12 @@ class ActivityRepository @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeUserActivities(): Flow<List<ActivityWithDetails>> =
         authDao.observeCurrentAuth().flatMapLatest { auth ->
-            if (auth == null) flowOf(emptyList())
-            else activityDetailsDao.observeAllActivities(auth.id)
+            when {
+                auth == null -> flowOf(emptyList())
+                auth.role.equals("Admin", ignoreCase = true) ->
+                    activityDetailsDao.observeAllActivitiesUnfiltered()
+                else -> activityDetailsDao.observeAllActivities(auth.id)
+            }
         }
 
     fun observeActivityDetail(activityId: String): Flow<ActivityWithDetails?> =
@@ -154,19 +160,45 @@ class ActivityRepository @Inject constructor(
         } catch (_: Exception) {}
     }
 
+    private suspend fun uploadMedicineImageIfNeeded(imageUrl: String?): String? {
+        if (imageUrl.isNullOrBlank()) return imageUrl
+        if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) return imageUrl
+        return runCatching {
+            val uri = Uri.parse(imageUrl)
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: return@runCatching imageUrl
+            val path = "medicine_${System.currentTimeMillis()}.jpg"
+            val bucket = supabase.storage.from("medicine-images")
+            bucket.upload(path, bytes)
+            bucket.publicUrl(path)
+        }.getOrDefault(imageUrl)
+    }
+
+    suspend fun getAttachmentDownloadUrl(remotePath: String?, localUri: String?): String? {
+        if (!remotePath.isNullOrBlank()) {
+            val signed = runCatching {
+                supabase.storage.from("leave-of-absence-attachments").createSignedUrl(remotePath, 60.minutes)
+            }.getOrNull()
+            if (!signed.isNullOrBlank()) return signed
+        }
+        return localUri?.takeIf { it.isNotBlank() }
+    }
+
     suspend fun saveMedicine(item: MedicineCatalog) {
-        activityDetailsDao.upsertMedicine(item)
+        val uploadedUrl = uploadMedicineImageIfNeeded(item.imageUrl)
+        val updatedItem = item.copy(imageUrl = uploadedUrl)
+        activityDetailsDao.upsertMedicine(updatedItem)
         try {
             supabase.postgrest.from("medicine_catalog").upsert(
                 MedicineCatalogDto(
-                    medicineId = item.medicineId,
-                    medicineName = item.medicineName,
-                    category = item.category,
-                    composition = item.composition,
-                    indication = item.indication,
-                    price = item.price,
-                    availableQuantity = item.availableQuantity,
-                    imageUrl = item.imageUrl
+                    medicineId = updatedItem.medicineId,
+                    medicineName = updatedItem.medicineName,
+                    category = updatedItem.category,
+                    composition = updatedItem.composition,
+                    indication = updatedItem.indication,
+                    price = updatedItem.price,
+                    availableQuantity = updatedItem.availableQuantity,
+                    imageUrl = updatedItem.imageUrl
                 )
             )
         } catch (_: Exception) {}
@@ -299,7 +331,7 @@ class ActivityRepository @Inject constructor(
         val unsyncedAttachments = item.attachments.filter { it.syncStatus != SyncStatus.SYNCED }
         if (unsyncedAttachments.isEmpty()) return
 
-        val bucket = supabase.storage.from("activity-attachments")
+        val bucket = supabase.storage.from("leave-of-absence-attachments")
 
         for (attachment in unsyncedAttachments) {
             val localUriString = attachment.localUri ?: continue
@@ -429,7 +461,7 @@ class ActivityRepository @Inject constructor(
         val existing = activityDetailsDao.getActivityWithDetails(activityId)
             ?: throw IllegalStateException("Activity not found.")
 
-        if (existing.activity.status !in setOf(ActivityStatus.PENDING, ActivityStatus.ONGOING)) {
+        if (existing.activity.status !in setOf(ActivityStatus.PENDING, ActivityStatus.ONGOING, ActivityStatus.APPROVED)) {
             return
         }
 
@@ -456,8 +488,25 @@ class ActivityRepository @Inject constructor(
             syncStatus = SyncStatus.PENDING_UPLOAD
         )
 
-        // 3. Enqueue WorkManager to push status update to Supabase
-        pushAndScheduleSync()
+        // 3. Push status update directly to Supabase
+        try {
+            supabase.postgrest.from("activity_details").update({
+                set("activity_status", "Cancelled")
+            }) {
+                filter {
+                    eq("client_activity_id", activityId)
+                }
+            }
+            activityDetailsDao.updateActivityStatus(
+                activityId = activityId,
+                status = ActivityStatus.CANCELLED,
+                syncStatus = SyncStatus.SYNCED
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("ActivityRepository", "Failed to cancel activity $activityId in Supabase", e)
+            pushAndScheduleSync()
+            throw e
+        }
     }
     suspend fun submitLeaveOfAbsence(
         absenceDateMillis: Long,
@@ -817,5 +866,127 @@ class ActivityRepository @Inject constructor(
 
         // 2. Schedule WorkManager to sync order & decrement remote stock
         pushAndScheduleSync()
+    }
+
+    suspend fun adminUpdateActivityStatus(
+        activityId: String,
+        newStatus: ActivityStatus,
+        reasonNote: String? = null,
+        restoreMedicToolStock: Boolean = false
+    ) {
+        val existing = activityDetailsDao.getActivityWithDetails(activityId)
+            ?: throw IllegalStateException("Activity not found.")
+
+        if (restoreMedicToolStock) {
+            existing.medicToolDetail?.let { tool ->
+                activityDetailsDao.incrementToolStockLocally(
+                    toolId = tool.toolId,
+                    amount = tool.amountNeeded
+                )
+            }
+        }
+
+        if (newStatus == ActivityStatus.REJECTED &&
+            existing.activity.status != ActivityStatus.REJECTED &&
+            existing.activity.activityType == ActivityType.MEDICINE_REQUEST
+        ) {
+            android.util.Log.d("ActivityRepository", "Restoring stock for ${existing.medicineOrderItems.size} items")
+            existing.medicineOrderItems.forEach { item ->
+                val medId = item.medicineId
+                if (medId == null) {
+                    android.util.Log.w("ActivityRepository", "medicineId is null for item ${item.medicineName}")
+                } else {
+                    activityDetailsDao.incrementMedicineStockLocally(
+                        medicineId = medId,
+                        amount = item.orderQuantity
+                    )
+                    try {
+                        val remoteMed = supabase.postgrest.from("medicine_catalog").select {
+                            filter { eq("medicine_id", medId) }
+                        }.decodeSingleOrNull<MedicineCatalogDto>()
+                        if (remoteMed != null) {
+                            supabase.postgrest.from("medicine_catalog").update({
+                                set("available_quantity", remoteMed.availableQuantity + item.orderQuantity)
+                            }) {
+                                filter { eq("medicine_id", medId) }
+                            }
+                            android.util.Log.d("ActivityRepository", "Restored remote stock for medId=$medId by ${item.orderQuantity}")
+                        } else {
+                            android.util.Log.w("ActivityRepository", "Remote medicine not found for medId=$medId")
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("ActivityRepository", "Failed to restore remote stock for medId=$medId", e)
+                    }
+                }
+            }
+        }
+
+        val updatedNotes = reasonNote?.takeIf { it.isNotBlank() } ?: existing.activity.notes
+        val now = System.currentTimeMillis()
+        activityDetailsDao.upsertActivity(
+            existing.activity.copy(
+                status = newStatus,
+                notes = updatedNotes,
+                updatedAt = now,
+                syncStatus = SyncStatus.PENDING_UPLOAD
+            )
+        )
+
+        val supabaseStatus = newStatus.name.lowercase().replaceFirstChar { it.uppercase() }
+        supabase.postgrest.from("activity_details").update({
+            set("activity_status", supabaseStatus)
+            if (!reasonNote.isNullOrBlank()) {
+                set("notes", reasonNote)
+            }
+        }) {
+            filter {
+                eq("client_activity_id", activityId)
+            }
+        }
+
+        activityDetailsDao.upsertActivity(
+            existing.activity.copy(
+                status = newStatus,
+                notes = updatedNotes,
+                updatedAt = now,
+                syncStatus = SyncStatus.SYNCED
+            )
+        )
+    }
+
+    suspend fun adminAssignStaff(
+        activityId: String,
+        staffName: String,
+        staffAvatarUri: String? = null
+    ) {
+        val existing = activityDetailsDao.getActivityWithDetails(activityId)
+            ?: throw IllegalStateException("Activity not found.")
+
+        val now = System.currentTimeMillis()
+        runCatching {
+            supabase.postgrest.from("activity_details").update({
+                set("responsible_user_name", staffName)
+            }) {
+                filter {
+                    eq("client_activity_id", activityId)
+                }
+            }
+        }
+        activityDetailsDao.upsertActivity(
+            existing.activity.copy(
+                responsibleUserName = staffName,
+                updatedAt = now,
+                syncStatus = SyncStatus.SYNCED
+            )
+        )
+    }
+
+    suspend fun getStaffMembers(): List<Auth> {
+        return authDao.observeAllUserProfiles().first()
+            .map { it.auth }
+            .filter {
+                it.role.equals("Staff", ignoreCase = true) ||
+                    it.role.equals("Admin", ignoreCase = true)
+            }
     }
 }

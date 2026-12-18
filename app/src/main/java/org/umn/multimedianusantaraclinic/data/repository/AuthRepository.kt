@@ -1,5 +1,7 @@
 package org.umn.multimedianusantaraclinic.data.repository
 
+import android.content.Context
+import android.net.Uri
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -7,12 +9,14 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.google.firebase.messaging.FirebaseMessaging
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -51,6 +55,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @Singleton
 class AuthRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val authDao: AuthDao,
     private val supabase: SupabaseClient,
     private val appScheduler: AppSyncScheduler
@@ -132,26 +137,6 @@ class AuthRepository @Inject constructor(
      */
     suspend fun signIn(email: String, password: String) {
         val normalizedEmail = email.lowercase().trim()
-        if (normalizedEmail == "admin@umn.ac.id") {
-            if (password != "admin123") {
-                throw IllegalArgumentException("Invalid password. Use admin123")
-            }
-            val existingAdmin = authDao.getAuthByEmail("admin@umn.ac.id")
-            val adminAuth = existingAdmin ?: Auth(
-                id = "admin_user_id_123",
-                role = "Admin",
-                name = "System Administrator",
-                email = "admin@umn.ac.id",
-                phone = "+6281100000000",
-                birth_date = System.currentTimeMillis(),
-                syncStatus = SyncStatus.SYNCED
-            )
-            authDao.upsertAuth(adminAuth)
-            try {
-                FirebaseMessaging.getInstance().subscribeToTopic("all_users")
-            } catch (_: Exception) {}
-            return
-        }
 
         supabase.auth.signInWith(Email) {
             this.email = normalizedEmail
@@ -269,6 +254,21 @@ class AuthRepository @Inject constructor(
                 .toLocalDate()
                 .toString()
 
+            var resolvedAvatarUrl = unsyncedAuth.avatarUrl
+            val pendingUri = unsyncedAuth.pendingAvatarUri
+            if (!pendingUri.isNullOrBlank()) {
+                runCatching {
+                    val bytes = context.contentResolver.openInputStream(Uri.parse(pendingUri))
+                        ?.use { it.readBytes() }
+                    if (bytes != null) {
+                        val path = "avatar_${unsyncedAuth.id}_${System.currentTimeMillis()}.jpg"
+                        val bucket = supabase.storage.from("profile-pictures")
+                        bucket.upload(path, bytes)
+                        resolvedAvatarUrl = bucket.publicUrl(path)
+                    }
+                }
+            }
+
             supabase.postgrest.from("users").upsert(
                 UserDto(
                     authId = unsyncedAuth.id,
@@ -277,11 +277,17 @@ class AuthRepository @Inject constructor(
                     email = unsyncedAuth.email,
                     phone = unsyncedAuth.phone,
                     birthDate = isoBirthDate,
-                    avatarUrl = unsyncedAuth.avatarUrl
+                    avatarUrl = resolvedAvatarUrl
                 )
             ) { onConflict = "auth_id" }
 
-            authDao.upsertAuth(unsyncedAuth.copy(syncStatus = SyncStatus.SYNCED))
+            authDao.upsertAuth(
+                unsyncedAuth.copy(
+                    avatarUrl = resolvedAvatarUrl,
+                    pendingAvatarUri = if (resolvedAvatarUrl != null) null else unsyncedAuth.pendingAvatarUri,
+                    syncStatus = SyncStatus.SYNCED
+                )
+            )
         }
 
         val remoteUser = supabase.postgrest.from("users")
