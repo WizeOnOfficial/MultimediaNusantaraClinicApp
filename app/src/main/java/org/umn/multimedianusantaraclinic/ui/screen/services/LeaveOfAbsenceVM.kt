@@ -48,7 +48,17 @@ class LeaveOfAbsenceVM @Inject constructor(
     private val activityRepository: ActivityRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LeaveOfAbsenceUIState())
+    private val _uiState = MutableStateFlow(
+        LeaveOfAbsenceUIState(
+            onDateSelected = ::onDateSelected,
+            onSubjectChange = ::onSubjectChange,
+            onClassSectionChange = ::onClassSectionChange,
+            onReasonChange = ::onReasonChange,
+            onAttachmentSelected = ::onAttachmentSelected,
+            onClearAttachment = ::clearAttachment,
+            onSubmitClick = ::submitRequest
+        )
+    )
     val uiState: StateFlow<LeaveOfAbsenceUIState> = _uiState.asStateFlow()
 
     private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
