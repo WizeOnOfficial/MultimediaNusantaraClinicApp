@@ -15,13 +15,26 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.data.components.ExtraAssistance
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import java.time.LocalTime
+
+@Preview
+@Composable
+fun WheelchairPreview() {
+    MultimediaNusantaraClinicTheme(darkTheme = true) {
+        WheelchairAssistanceScreen(
+            uiState = WheelchairAssistanceUIState(),
+
+        )
+    }
+}
 
 @Composable
 fun WheelchairAssistanceRoute(
@@ -126,7 +139,7 @@ fun WheelchairAssistanceScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -140,14 +153,14 @@ fun WheelchairAssistanceScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Wheelchair Assistance",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -155,7 +168,7 @@ fun WheelchairAssistanceScreen(
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.background,
                 shadowElevation = 8.dp
             ) {
                 Box(
@@ -170,19 +183,19 @@ fun WheelchairAssistanceScreen(
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Text(
                                 text = "Submit Request",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
@@ -200,7 +213,7 @@ fun WheelchairAssistanceScreen(
             Text(
                 text = "Fill in the details for wheelchair assistance request.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             // Service Date
@@ -389,7 +402,7 @@ fun WheelchairAssistanceScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier
@@ -411,14 +424,14 @@ fun WheelchairAssistanceScreen(
                         Text(
                             text = "Request a clinic staff member to accompany and push the wheelchair.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = Gray
                         )
                     }
                     Switch(
                         checked = uiState.extraAssistance == ExtraAssistance.YES,
                         onCheckedChange = uiState.onExtraAssistanceToggle,
                         enabled = !uiState.isSubmitting,
-                        colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF338111))
+                        colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary)
                     )
                 }
             }

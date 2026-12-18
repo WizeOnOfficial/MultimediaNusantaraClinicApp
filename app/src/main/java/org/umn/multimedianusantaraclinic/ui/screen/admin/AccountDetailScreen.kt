@@ -10,12 +10,25 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color.Companion.Red
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
+import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+
+@Preview
+@Composable
+fun AccountDetailPreview() {
+    MultimediaNusantaraClinicTheme(darkTheme = true) {
+        AccountDetailScreen(
+            uiState = AccountDetailUIState()
+        )
+    }
+}
 
 @Composable
 fun AccountDetailRoute(
@@ -59,7 +72,7 @@ fun AccountDetailScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -73,14 +86,14 @@ fun AccountDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Account Details",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -91,7 +104,7 @@ fun AccountDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF8F9FA))
+                .background(MaterialTheme.colorScheme.background)
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
@@ -115,12 +128,12 @@ fun AccountDetailScreen(
                     )
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = Color(0xFFE8F5E9)
+                        color = Green80
                     ) {
                         Text(
                             text = uiState.roleDisplay,
                             style = MaterialTheme.typography.labelSmall,
-                            color = PrimaryGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
@@ -171,10 +184,10 @@ fun AccountDetailScreen(
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         if (uiState.isSaving) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
                         } else {
                             Text("Save Changes", fontWeight = FontWeight.Bold)
                         }
@@ -191,8 +204,8 @@ fun AccountDetailScreen(
                     .fillMaxWidth()
                     .height(50.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
-                border = BorderStroke(1.dp, Color.Red)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Red),
+                border = BorderStroke(1.dp, Red)
             ) {
                 Text("Delete Account", fontWeight = FontWeight.Bold)
             }
@@ -209,7 +222,7 @@ fun AccountDetailScreen(
                             showDeleteDialog = false
                             uiState.onEvent(AccountDetailEvent.DeleteAccount)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                        colors = ButtonDefaults.buttonColors(containerColor = Red)
                     ) {
                         Text("Delete")
                     }

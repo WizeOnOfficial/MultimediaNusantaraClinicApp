@@ -23,6 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan80
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
 import java.time.LocalTime
 
 @Composable
@@ -125,7 +129,7 @@ fun MedicToolCheckoutScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .statusBarsPadding()
@@ -140,14 +144,14 @@ fun MedicToolCheckoutScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Checkout Tool",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -155,7 +159,7 @@ fun MedicToolCheckoutScreen(
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 8.dp
             ) {
                 Box(
@@ -171,19 +175,19 @@ fun MedicToolCheckoutScreen(
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Text(
                                 text = "Confirm Checkout",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
@@ -204,7 +208,7 @@ fun MedicToolCheckoutScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier
@@ -216,13 +220,13 @@ fun MedicToolCheckoutScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .background(Color(0xFFE0F7FA), CircleShape),
+                            .background(Cyan80, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = uiState.toolIcon,
                             contentDescription = null,
-                            tint = Color(0xFF1B9AAA)
+                            tint = Cyan40
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -230,13 +234,13 @@ fun MedicToolCheckoutScreen(
                             text = uiState.toolName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF338111)
+                            color = MaterialTheme.colorScheme.primary
                         )
                         if (uiState.toolDescription.isNotBlank()) {
                             Text(
                                 text = uiState.toolDescription,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
+                                color = Gray
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
@@ -248,7 +252,7 @@ fun MedicToolCheckoutScreen(
                             },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (uiState.availableQuantity > 0) Color(0xFF338111) else Color(0xFFD32F2F)
+                            color = if (uiState.availableQuantity > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                         )
                     }
                 }
@@ -306,7 +310,7 @@ fun MedicToolCheckoutScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier
@@ -324,7 +328,7 @@ fun MedicToolCheckoutScreen(
                         Text(
                             text = "Max ${uiState.availableQuantity} units available",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = Gray
                         )
                     }
 
@@ -376,8 +380,8 @@ fun MedicToolCheckoutScreen(
                             enabled = !uiState.isSubmitting,
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
                             colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = Color(0xFFE8F5E9),
-                                activeContentColor = Color(0xFF338111)
+                                activeContainerColor = Green80,
+                                activeContentColor = MaterialTheme.colorScheme.primary
                             )
                         ) {
                             Text(if (days == 1) "1 Day" else "$days Days")

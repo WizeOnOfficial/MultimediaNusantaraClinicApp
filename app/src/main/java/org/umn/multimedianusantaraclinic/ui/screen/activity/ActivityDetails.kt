@@ -6,14 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,12 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,10 +43,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,9 +66,9 @@ import org.umn.multimedianusantaraclinic.data.components.ActivityType
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsEvent
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsUIState
 import org.umn.multimedianusantaraclinic.ui.screen.activity.ActivityDetailsVM
-import org.umn.multimedianusantaraclinic.ui.theme.Green80
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
-import org.umn.multimedianusantaraclinic.ui.theme.Red
+import org.umn.multimedianusantaraclinic.ui.theme.Red40
+import org.umn.multimedianusantaraclinic.ui.theme.Red80
 import org.umn.multimedianusantaraclinic.ui.theme.White
 sealed interface ActivityDetailContent {
     data class TextDetails(
@@ -116,7 +107,7 @@ fun ActivityDetailsRoute(
                 ) {
                     Text(
                         text = "Yes, Cancel",
-                        color = Red,
+                        color = Red80,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -208,7 +199,7 @@ fun ActivityDetailsScreen(
                                         showRejectDialog = true
                                     },
                                     enabled = !uiState.isUpdating,
-                                    colors = ButtonDefaults.buttonColors(Red),
+                                    colors = ButtonDefaults.buttonColors(Red80),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -234,7 +225,7 @@ fun ActivityDetailsScreen(
                         uiState.rejectionReason?.takeIf { it.isNotBlank() }?.let { reason ->
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
+                                colors = CardDefaults.cardColors(containerColor = Red80.copy(alpha = .3f)),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Column(
@@ -244,12 +235,12 @@ fun ActivityDetailsScreen(
                                     Text(
                                         text = "Rejection Reason",
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = Red
+                                        color = Red80
                                     )
                                     Text(
                                         text = reason,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color(0xFF5D1F1F)
+                                        color = Red40
                                     )
                                 }
                             }
@@ -263,7 +254,7 @@ fun ActivityDetailsScreen(
                                         Button(
                                             onClick = { uiState.onEvent(ActivityDetailsEvent.AdminAcceptClicked) },
                                             enabled = !uiState.isUpdating,
-                                            colors = ButtonDefaults.buttonColors(Color(0xFF338111)),
+                                            colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary),
                                             shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -293,7 +284,7 @@ fun ActivityDetailsScreen(
                                             Button(
                                                 onClick = { uiState.onEvent(ActivityDetailsEvent.AdminCompleteClicked) },
                                                 enabled = !uiState.isUpdating,
-                                                colors = ButtonDefaults.buttonColors(Color(0xFF338111)),
+                                                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary),
                                                 shape = RoundedCornerShape(12.dp),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -314,7 +305,7 @@ fun ActivityDetailsScreen(
                                     uiState.onEvent(ActivityDetailsEvent.CancelRequestClicked)
                                 },
                                 enabled = !uiState.isCancelling,
-                                colors = ButtonDefaults.buttonColors(Red),
+                                colors = ButtonDefaults.buttonColors(Red80),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -500,7 +491,7 @@ fun ActivityDetailsScreen(
                     },
                     enabled = !requiresReason || rejectReasonInput.isNotBlank()
                 ) {
-                    Text("Reject", color = Red)
+                    Text("Reject", color = Red80)
                 }
             },
             dismissButton = {

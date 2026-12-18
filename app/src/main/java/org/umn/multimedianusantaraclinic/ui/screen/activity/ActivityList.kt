@@ -39,8 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -54,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.ui.component.activity.ActivityListItem
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 
 enum class ActivityCategoryTab(val displayName: String, val icon: ImageVector) {
@@ -86,7 +85,7 @@ fun ActivityListScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color.White
+        color = MaterialTheme.colorScheme.background
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -99,7 +98,7 @@ fun ActivityListScreen(
                         .fillMaxWidth()
                         .height(110.dp)
                         .background(
-                            color = Color(0xFF338111),
+                            color = MaterialTheme.colorScheme.primary,
                             shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                         )
                         .padding(horizontal = 24.dp, vertical = 14.dp),
@@ -109,7 +108,7 @@ fun ActivityListScreen(
                         text = "Activity List",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -142,18 +141,18 @@ fun ActivityListScreen(
                                     imageVector = tab.icon,
                                     contentDescription = tab.displayName,
                                     modifier = Modifier.size(20.dp),
-                                    tint = if (isSelected) Color(0xFF338111) else Color.Gray
+                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else Gray
                                 )
                                 Text(
                                     text = tab.displayName,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) Color(0xFF338111) else Color.Gray
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Gray
                                 )
                             }
                         }
                     }
-                    HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+                    HorizontalDivider(color = Gray, thickness = 1.dp)
                 }
             }
 
@@ -166,7 +165,7 @@ fun ActivityListScreen(
                             .padding(top = 64.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = Color(0xFF338111))
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 } else if (filteredActivities.isEmpty()) {
                     Column(
@@ -179,13 +178,13 @@ fun ActivityListScreen(
                         Box(
                             modifier = Modifier
                                 .size(72.dp)
-                                .background(Color(0xFFE8F5E9), CircleShape),
+                                .background(Green80, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.History,
                                 contentDescription = null,
-                                tint = Color(0xFF338111),
+                                tint = Green40,
                                 modifier = Modifier.size(36.dp)
                             )
                         }
@@ -194,13 +193,13 @@ fun ActivityListScreen(
                             text = "No activity yet",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black
+                            color = MaterialTheme.colorScheme.onBackground
                         )
 
                         Text(
                             text = "Your requests and clinic updates will appear here.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.Gray,
+                            color = Gray,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 32.dp)
                         )
@@ -230,7 +229,7 @@ fun ActivityListScreen(
 @Preview(showBackground = true)
 @Composable
 fun ActivityPreview() {
-    MultimediaNusantaraClinicTheme {
+    MultimediaNusantaraClinicTheme(true) {
         ActivityListScreen(uiState = ActivityListUIState())
     }
 }

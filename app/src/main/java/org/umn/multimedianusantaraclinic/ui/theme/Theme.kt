@@ -1,6 +1,5 @@
 package org.umn.multimedianusantaraclinic.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -9,7 +8,6 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
@@ -19,7 +17,7 @@ private val DarkColorScheme = darkColorScheme(
     onBackground = White,
     surface = Black,
     onSurface = White,
-    error = Red
+    error = Red80
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -29,7 +27,7 @@ private val LightColorScheme = lightColorScheme(
     onBackground = Black,
     surface = White,
     onSurface = Black,
-    error = Red
+    error = Red80
 
     /* Other default colors to override
     background = Color(0xFFFFFBFE),

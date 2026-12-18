@@ -15,18 +15,31 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color.Companion.Red
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import java.text.NumberFormat
 import java.util.Locale
+
+@Preview (showBackground = true)
+@Composable
+fun ShoppingCartPreview() {
+    MultimediaNusantaraClinicTheme(true) {
+        ShoppingCartScreen(
+            uiState = MedicineUIState()
+        )
+    }
+}
 
 @Composable
 fun ShoppingCartRoute(
@@ -69,7 +82,7 @@ fun ShoppingCartScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -91,14 +104,14 @@ fun ShoppingCartScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.White
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                         Text(
                             text = "Shopping Cart",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -107,7 +120,7 @@ fun ShoppingCartScreen(
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.background,
                 shadowElevation = 8.dp
             ) {
                 Row(
@@ -122,12 +135,12 @@ fun ShoppingCartScreen(
                             text = formattedTotal,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
                             text = "Including taxes",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = Gray
                         )
                     }
 
@@ -136,8 +149,8 @@ fun ShoppingCartScreen(
                         enabled = cartItems.isNotEmpty() && !uiState.isSubmittingOrder,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryGreen,
-                            disabledContainerColor = Color.LightGray
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = Gray
                         ),
                         modifier = Modifier
                             .width(180.dp)
@@ -147,14 +160,14 @@ fun ShoppingCartScreen(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Text(
                                 text = "REQUEST ORDER",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = Color.White
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -166,7 +179,7 @@ fun ShoppingCartScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF8F9FA))
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -176,7 +189,7 @@ fun ShoppingCartScreen(
                 text = "Order Details",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             if (cartItems.isEmpty()) {
@@ -188,7 +201,7 @@ fun ShoppingCartScreen(
                 ) {
                     Text(
                         text = "Your cart is empty",
-                        color = Color.Gray,
+                        color = Gray,
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -212,8 +225,8 @@ fun ShoppingCartScreen(
                 onClick = onAddItemsClick,
                 enabled = !uiState.isSubmittingOrder,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, PrimaryGreen),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryGreen),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp)
@@ -221,7 +234,7 @@ fun ShoppingCartScreen(
                 Text(
                     text = "+ ADD ITEMS",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    style = MaterialTheme.typography.bodyLarge
                 )
             }
 
@@ -232,13 +245,13 @@ fun ShoppingCartScreen(
                 text = "Pick-up Location",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Row(
@@ -253,13 +266,13 @@ fun ShoppingCartScreen(
                             text = "UMN Clinic Center",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Gedung Rektorat UMN, Tangerang",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = Gray
                         )
                     }
 
@@ -267,7 +280,7 @@ fun ShoppingCartScreen(
                         text = "Change Location",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable { /* Handle change location */ }
                     )
                 }
@@ -283,8 +296,8 @@ fun ShoppingCartScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 ),
                 maxLines = 2
             )
@@ -296,13 +309,13 @@ fun ShoppingCartScreen(
                 text = "Payment Summary",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(
@@ -318,13 +331,13 @@ fun ShoppingCartScreen(
                         Text(
                             text = "Total Price",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.DarkGray
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = formattedTotal,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -359,7 +372,7 @@ fun CartItemCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
@@ -383,7 +396,7 @@ fun CartItemCard(
                     text = item.name,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -391,7 +404,7 @@ fun CartItemCard(
                 Text(
                     text = item.price,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = Gray
                 )
             }
 
@@ -403,7 +416,7 @@ fun CartItemCard(
                     text = formattedSubtotal,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
-                    color = PrimaryGreen
+                    color = MaterialTheme.colorScheme.primary
                 )
 
                 // Quantity Stepper [-] [qty] [+]
@@ -419,7 +432,7 @@ fun CartItemCard(
                         Icon(
                             imageVector = Icons.Default.Remove,
                             contentDescription = "Decrease",
-                            tint = Color.Red,
+                            tint = Red,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -440,7 +453,7 @@ fun CartItemCard(
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Increase",
-                            tint = if (canIncrease) PrimaryGreen else Color.LightGray,
+                            tint = if (canIncrease) MaterialTheme.colorScheme.primary else Gray,
                             modifier = Modifier.size(16.dp)
                         )
                     }

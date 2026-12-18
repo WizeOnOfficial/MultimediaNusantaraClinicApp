@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import org.umn.multimedianusantaraclinic.R
 import org.umn.multimedianusantaraclinic.data.local.auth.MedicineCatalog
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
+import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +55,7 @@ fun MedicineCatalogAdminScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 16.dp)
@@ -66,7 +69,7 @@ fun MedicineCatalogAdminScreen(
                         text = "Medicine Catalog (Admin)",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -79,7 +82,7 @@ fun MedicineCatalogAdminScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
                         modifier = Modifier
@@ -91,7 +94,7 @@ fun MedicineCatalogAdminScreen(
                         Icon(
                             painter = painterResource(id = R.drawable.search_24dp_1f1f1f_fill0_wght400_grad0_opsz24__1_),
                             contentDescription = "Search",
-                            tint = Color.DarkGray,
+                            tint = Gray,
                             modifier = Modifier.size(22.dp)
                         )
                         Box(
@@ -101,7 +104,7 @@ fun MedicineCatalogAdminScreen(
                             if (uiState.searchQuery.isEmpty()) {
                                 Text(
                                     text = "Search medicine...",
-                                    color = Color.Gray,
+                                    color = Gray,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -118,7 +121,7 @@ fun MedicineCatalogAdminScreen(
                                     focusedBorderColor = Color.Transparent,
                                     unfocusedBorderColor = Color.Transparent
                                 ),
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.Black),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -133,7 +136,7 @@ fun MedicineCatalogAdminScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Clear Search",
-                                    tint = Color.Gray
+                                    tint = Gray
                                 )
                             }
                         }
@@ -144,8 +147,8 @@ fun MedicineCatalogAdminScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = PrimaryGreen,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Add Medicine Item")
             }
@@ -155,7 +158,7 @@ fun MedicineCatalogAdminScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF8F9FA))
+                .background(MaterialTheme.colorScheme.background)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -170,7 +173,7 @@ fun MedicineCatalogAdminScreen(
                                 .padding(vertical = 40.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = PrimaryGreen)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 } else if (filteredMedicines.isEmpty()) {
@@ -185,14 +188,14 @@ fun MedicineCatalogAdminScreen(
                             Text(
                                 text = uiState.catalogError ?: "No medicines found.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray,
+                                color = Gray,
                                 textAlign = TextAlign.Center
                             )
                             if (uiState.medicines.isEmpty()) {
                                 TextButton(
                                     onClick = { uiState.onEvent(MedicineEvent.RefreshCatalog) }
                                 ) {
-                                    Text("Retry", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                                    Text("Retry", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -265,7 +268,7 @@ fun MedicineCardAdmin(
             .alpha(if (isOutOfStock) 0.7f else 1f)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -280,7 +283,7 @@ fun MedicineCardAdmin(
                     .fillMaxWidth()
                     .aspectRatio(1.0f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF1F8F0)),
+                    .background(Green80),
                 contentAlignment = Alignment.Center
             ) {
                 if (!item.imageUrl.isNullOrBlank()) {
@@ -308,9 +311,9 @@ fun MedicineCardAdmin(
                         .padding(6.dp),
                     shape = RoundedCornerShape(6.dp),
                     color = when (item.stockStatus) {
-                        StockStatus.AVAILABLE -> PrimaryGreen
-                        StockStatus.LIMITED -> Color(0xFFE6C229)
-                        StockStatus.UNAVAILABLE -> Color(0xFFD92626)
+                        StockStatus.AVAILABLE -> MaterialTheme.colorScheme.primary
+                        StockStatus.LIMITED -> Yellow
+                        StockStatus.UNAVAILABLE -> MaterialTheme.colorScheme.error
                     }
                 ) {
                     Text(
@@ -320,7 +323,7 @@ fun MedicineCardAdmin(
                             StockStatus.UNAVAILABLE -> "Habis"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         fontWeight = FontWeight.Bold
                     )
@@ -331,7 +334,7 @@ fun MedicineCardAdmin(
                 text = item.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.height(36.dp)
@@ -341,13 +344,13 @@ fun MedicineCardAdmin(
                 text = item.price,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = PrimaryGreen
+                color = MaterialTheme.colorScheme.primary
             )
 
             Text(
                 text = "Tap to Edit / Manage",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.Gray,
+                color = Gray,
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
             )
         }
@@ -424,13 +427,13 @@ fun AdminMedicineEditorDialog(
                                 Icon(
                                     imageVector = Icons.Default.ImageIcon,
                                     contentDescription = "Pick Image",
-                                    tint = PrimaryGreen,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(36.dp)
                                 )
                                 Text(
                                     text = "Tap to Select Medicine Image",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray
+                                    color = Gray
                                 )
                             }
                         }
@@ -502,7 +505,7 @@ fun AdminMedicineEditorDialog(
                         )
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Save")
             }
@@ -512,7 +515,7 @@ fun AdminMedicineEditorDialog(
                 if (medicine != null && onDelete != null) {
                     TextButton(
                         onClick = { onDelete(medicine.id) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
                         Text("Delete")
                     }

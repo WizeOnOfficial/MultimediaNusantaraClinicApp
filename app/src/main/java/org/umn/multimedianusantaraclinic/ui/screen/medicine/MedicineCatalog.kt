@@ -29,8 +29,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import org.umn.multimedianusantaraclinic.R
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
+import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 
-val PrimaryGreen = Color(0xFF338111)
 
 @Composable
 fun MedicineCatalogRoute(
@@ -70,7 +72,7 @@ fun MedicineCatalogScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 16.dp)
@@ -84,7 +86,7 @@ fun MedicineCatalogScreen(
                         text = "Request Medicine",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
 
                     // Shopping Cart icon with badge
@@ -93,7 +95,7 @@ fun MedicineCatalogScreen(
                             Icon(
                                 imageVector = Icons.Default.ShoppingCart,
                                 contentDescription = "Shopping Cart",
-                                tint = Color.White
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                         if (cartCount > 0) {
@@ -102,12 +104,12 @@ fun MedicineCatalogScreen(
                                     .align(Alignment.TopEnd)
                                     .offset(x = (-4).dp, y = 4.dp)
                                     .size(20.dp)
-                                    .background(Color.Red, CircleShape),
+                                    .background(MaterialTheme.colorScheme.error, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = cartCount.toString(),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -125,7 +127,7 @@ fun MedicineCatalogScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
                         modifier = Modifier
@@ -137,7 +139,7 @@ fun MedicineCatalogScreen(
                         Icon(
                             painter = painterResource(id = R.drawable.search_24dp_1f1f1f_fill0_wght400_grad0_opsz24__1_),
                             contentDescription = "Search",
-                            tint = Color.DarkGray,
+                            tint = Gray,
                             modifier = Modifier.size(22.dp)
                         )
                         Box(
@@ -147,7 +149,7 @@ fun MedicineCatalogScreen(
                             if (uiState.searchQuery.isEmpty()) {
                                 Text(
                                     text = "Search medicine...",
-                                    color = Color.Gray,
+                                    color = Gray,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -164,7 +166,7 @@ fun MedicineCatalogScreen(
                                     focusedBorderColor = Color.Transparent,
                                     unfocusedBorderColor = Color.Transparent
                                 ),
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.Black),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -179,7 +181,7 @@ fun MedicineCatalogScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Clear Search",
-                                    tint = Color.Gray
+                                    tint = Gray
                                 )
                             }
                         }
@@ -192,7 +194,7 @@ fun MedicineCatalogScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF8F9FA))
+                .background(MaterialTheme.colorScheme.background)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -207,7 +209,7 @@ fun MedicineCatalogScreen(
                                 .padding(vertical = 40.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = PrimaryGreen)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 } else if (filteredMedicines.isEmpty()) {
@@ -222,14 +224,14 @@ fun MedicineCatalogScreen(
                             Text(
                                 text = uiState.catalogError ?: "No medicines found.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray,
+                                color = Gray,
                                 textAlign = TextAlign.Center
                             )
                             if (uiState.medicines.isEmpty()) {
                                 TextButton(
                                     onClick = { uiState.onEvent(MedicineEvent.RefreshCatalog) }
                                 ) {
-                                    Text("Retry", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                                    Text("Retry", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -284,7 +286,7 @@ fun MedicineCardUser(
             .alpha(if (isOutOfStock) 0.7f else 1f)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -299,7 +301,7 @@ fun MedicineCardUser(
                     .fillMaxWidth()
                     .aspectRatio(1.0f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF1F8F0)),
+                    .background(Green80),
                 contentAlignment = Alignment.Center
             ) {
                 if (!item.imageUrl.isNullOrBlank()) {
@@ -327,9 +329,9 @@ fun MedicineCardUser(
                         .padding(6.dp),
                     shape = RoundedCornerShape(6.dp),
                     color = when (item.stockStatus) {
-                        StockStatus.AVAILABLE -> PrimaryGreen
-                        StockStatus.LIMITED -> Color(0xFFE6C229)
-                        StockStatus.UNAVAILABLE -> Color(0xFFD92626)
+                        StockStatus.AVAILABLE -> MaterialTheme.colorScheme.primary
+                        StockStatus.LIMITED -> Yellow
+                        StockStatus.UNAVAILABLE -> MaterialTheme.colorScheme.error
                     }
                 ) {
                     Text(
@@ -339,7 +341,7 @@ fun MedicineCardUser(
                             StockStatus.UNAVAILABLE -> "Habis"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         fontWeight = FontWeight.Bold
                     )
@@ -350,7 +352,7 @@ fun MedicineCardUser(
                 text = item.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.height(36.dp)
@@ -360,7 +362,7 @@ fun MedicineCardUser(
                 text = item.price,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = PrimaryGreen
+                color = MaterialTheme.colorScheme.primary
             )
 
             if (item.isAddedToCart) {
@@ -373,9 +375,9 @@ fun MedicineCardUser(
                         onClick = onRemoveFromCart,
                         modifier = Modifier
                             .size(32.dp)
-                            .background(Color(0xFFEEEEEE), CircleShape)
+                            .background(Gray, CircleShape)
                     ) {
-                        Text("-", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("-", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                     }
 
                     Text(
@@ -388,9 +390,9 @@ fun MedicineCardUser(
                         onClick = onAddToCart,
                         modifier = Modifier
                             .size(32.dp)
-                            .background(PrimaryGreen, CircleShape)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
                     ) {
-                        Text("+", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        Text("+", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
             } else {
@@ -401,13 +403,13 @@ fun MedicineCardUser(
                         .fillMaxWidth()
                         .height(36.dp),
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     Text(
                         text = if (isOutOfStock) "Out of Stock" else "+ Add to Cart",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Bold
                     )
                 }

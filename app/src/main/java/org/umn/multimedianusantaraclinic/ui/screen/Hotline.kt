@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -29,7 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.ui.component.authenticateWithBiometrics
 import org.umn.multimedianusantaraclinic.ui.component.triggerEmergencyCall
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
-import org.umn.multimedianusantaraclinic.ui.theme.Red
+import org.umn.multimedianusantaraclinic.ui.theme.Red80
+import org.umn.multimedianusantaraclinic.ui.theme.White
 
 // 1. Stateful Route — connects ViewModel to Android Context / BiometricPrompt / Dialer Intent
 @Composable
@@ -98,7 +98,7 @@ fun HotlineScreen(
             modifier = Modifier
                 .size(120.dp)
                 .clip(CircleShape)
-                .background(Red)
+                .background(Red80)
                 .combinedClickable(
                     onClick = onShortClick,
                     onLongClick = {
@@ -112,7 +112,7 @@ fun HotlineScreen(
             Icon(
                 imageVector = Icons.Default.Phone,
                 contentDescription = "Emergency Call",
-                tint = Color.White,
+                tint = White,
                 modifier = Modifier.size(64.dp)
             )
         }

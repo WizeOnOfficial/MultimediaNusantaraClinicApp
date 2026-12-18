@@ -169,7 +169,6 @@ fun AccountSetupScreen(
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 32.sp
                 )
 
                 val subtitleText = when (uiState.logicalStep) {
@@ -189,7 +188,6 @@ fun AccountSetupScreen(
                     text = subtitleText,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 16.sp,
                     lineHeight = 22.sp
                 )
             }

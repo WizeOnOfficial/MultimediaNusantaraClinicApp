@@ -61,6 +61,17 @@ import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
 import org.umn.multimedianusantaraclinic.ui.theme.White
 import java.util.Calendar
 
+@Preview(showBackground = true)
+@Composable
+fun DashboardPreview() {
+    MultimediaNusantaraClinicTheme(true) {
+        DashboardScreen(
+            uiState = DashboardUIState(),
+            onNavigateToRoute = {}
+        )
+    }
+}
+
 @Composable
 fun DashboardRoute(
     onNavigateToRoute: (String) -> Unit,

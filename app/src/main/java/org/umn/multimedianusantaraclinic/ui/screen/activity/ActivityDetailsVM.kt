@@ -1,6 +1,5 @@
 package org.umn.multimedianusantaraclinic.ui.screen.activity
 
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,7 +22,10 @@ import org.umn.multimedianusantaraclinic.ui.component.activity.DetailItem
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProductItem
 import org.umn.multimedianusantaraclinic.ui.component.activity.ProgressStep
 import org.umn.multimedianusantaraclinic.ui.screen.ActivityDetailContent
+import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.Green80
+import org.umn.multimedianusantaraclinic.ui.theme.Red80
+import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -313,26 +315,26 @@ class ActivityDetailsVM @Inject constructor(
 
     private fun buildProgressSteps(status: ActivityStatus): List<ProgressStep> = when (status) {
         ActivityStatus.PENDING -> listOf(
-            ProgressStep("Request submitted", Color(0xFF338111), true),
-            ProgressStep("Awaiting clinic staff review", Color(0xFFFFA726), false)
+            ProgressStep("Request submitted", Green40, true),
+            ProgressStep("Awaiting clinic staff review", Yellow, false)
         )
         ActivityStatus.APPROVED, ActivityStatus.ONGOING -> listOf(
-            ProgressStep("Request submitted", Color(0xFF338111), true),
-            ProgressStep("Approved & in progress", Color(0xFF338111), true),
-            ProgressStep("Awaiting completion", Color(0xFFFFA726), false)
+            ProgressStep("Request submitted", Green40, true),
+            ProgressStep("Approved & in progress", Green40, true),
+            ProgressStep("Awaiting completion", Yellow, false)
         )
         ActivityStatus.COMPLETED -> listOf(
-            ProgressStep("Request submitted", Color(0xFF338111), true),
-            ProgressStep("Approved by clinic staff", Color(0xFF338111), true),
-            ProgressStep("Completed", Color(0xFF338111), true)
+            ProgressStep("Request submitted", Green40, true),
+            ProgressStep("Approved by clinic staff", Green40, true),
+            ProgressStep("Completed", Green40, true)
         )
         ActivityStatus.REJECTED -> listOf(
-            ProgressStep("Request submitted", Color(0xFF338111), true),
-            ProgressStep("Rejected by clinic administration", Color(0xFFD32F2F), true)
+            ProgressStep("Request submitted", Green40, true),
+            ProgressStep("Rejected by clinic administration", Red80, true)
         )
         ActivityStatus.CANCELLED -> listOf(
-            ProgressStep("Request submitted", Color(0xFF338111), true),
-            ProgressStep("Request cancelled", Color(0xFFD32F2F), true)
+            ProgressStep("Request submitted", Green40, true),
+            ProgressStep("Request cancelled", Red80, true)
         )
     }
 

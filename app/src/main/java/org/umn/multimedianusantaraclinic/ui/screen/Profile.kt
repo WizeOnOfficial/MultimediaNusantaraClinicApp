@@ -61,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -80,8 +79,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umn.multimedianusantaraclinic.R
+import org.umn.multimedianusantaraclinic.ui.theme.Black
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import org.umn.multimedianusantaraclinic.ui.theme.White
 import java.io.File
 import java.io.FileOutputStream
 
@@ -158,7 +160,7 @@ fun ProfileScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.background
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
@@ -171,7 +173,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                color = Color(0xFF338111),
+                                color = MaterialTheme.colorScheme.primary,
                                 shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                             )
                             .statusBarsPadding()
@@ -182,7 +184,7 @@ fun ProfileScreen(
                             text = "Account Profile",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -200,7 +202,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(110.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF3C3C3C))
+                                .background(Gray)
                                 .clickable(enabled = !uiState.isSaving) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     uiState.onEvent(ProfileEvent.OpenPhotoDialog)
@@ -218,14 +220,14 @@ fun ProfileScreen(
                                 text = uiState.fullName.ifBlank { "Loading..." },
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             if (uiState.roleDisplay.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = uiState.roleDisplay,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.Gray
+                                    color = Gray
                                 )
                             }
                         }
@@ -249,7 +251,7 @@ fun ProfileScreen(
                                 text = "Account Information",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onBackground
                             )
 
                             TextButton(
@@ -260,13 +262,13 @@ fun ProfileScreen(
                                 Icon(
                                     painter = painterResource(id = R.drawable.edit_24dp_1f1f1f_fill0_wght400_grad0_opsz24),
                                     contentDescription = "Edit",
-                                    tint = Green40,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "Edit",
-                                    color = Green40,
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleMedium
                                 )
@@ -276,8 +278,8 @@ fun ProfileScreen(
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, Gray),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Column(
@@ -289,19 +291,19 @@ fun ProfileScreen(
                                     label = "Email Address",
                                     value = uiState.email.ifBlank { "-" }
                                 )
-                                HorizontalDivider(color = Color(0xFFF0F0F0))
+                                HorizontalDivider(color = Gray)
                                 ProfileInfoRow(
                                     iconRes = R.drawable.warning_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
                                     label = "Allergies",
                                     value = uiState.allergiesDisplay
                                 )
-                                HorizontalDivider(color = Color(0xFFF0F0F0))
+                                HorizontalDivider(color = Gray)
                                 ProfileInfoRow(
                                     iconRes = R.drawable.conditions_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
                                     label = "Physical Conditions",
                                     value = uiState.conditionsDisplay
                                 )
-                                HorizontalDivider(color = Color(0xFFF0F0F0))
+                                HorizontalDivider(color = Gray)
                                 ProfileInfoRow(
                                     iconRes = R.drawable.contact_emergency_24dp_1f1f1f_fill0_wght400_grad0_opsz24,
                                     label = "Phone Number",
@@ -335,7 +337,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(180.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF3C3C3C)),
+                                .background(Gray),
                             contentAlignment = Alignment.Center
                         ) {
                             ProfileAvatarImage(
@@ -460,7 +462,7 @@ fun ProfileScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { uiState.onEvent(ProfileEvent.DismissEditDialog) }) {
-                        Text("Cancel", color = Color.Gray)
+                        Text("Cancel", color = Gray)
                     }
                 }
             )
@@ -484,7 +486,7 @@ private fun ProfileAvatarImage(
         Icon(
             imageVector = Icons.Default.AccountCircle,
             contentDescription = "Default Profile Picture",
-            tint = Color.White,
+            tint = White,
             modifier = modifier
         )
     }
@@ -503,7 +505,7 @@ fun CameraXCaptureScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Black)
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -557,13 +559,13 @@ fun CameraXCaptureScreen(
                 },
                 shape = CircleShape,
                 modifier = Modifier.size(72.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = White)
             ) {
                 Box(
                     modifier = Modifier
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF338111))
+                        .background(MaterialTheme.colorScheme.primary)
                 )
             }
         }
@@ -573,12 +575,12 @@ fun CameraXCaptureScreen(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(16.dp)
-                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                .background(Black.copy(alpha = 0.5f), CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = "Close Camera",
-                tint = Color.White
+                tint = White
             )
         }
     }
@@ -605,20 +607,20 @@ fun ProfileInfoRow(
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = label,
-                tint = Green40,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp)
             )
             Column {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = Gray
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -628,7 +630,7 @@ fun ProfileInfoRow(
 @Preview(showBackground = true)
 @Composable
 fun ProfileScreenPreview() {
-    MultimediaNusantaraClinicTheme {
+    MultimediaNusantaraClinicTheme(true) {
         ProfileScreen(
             uiState = ProfileUIState(
                 fullName = "Andy Edlynson Kadiran",

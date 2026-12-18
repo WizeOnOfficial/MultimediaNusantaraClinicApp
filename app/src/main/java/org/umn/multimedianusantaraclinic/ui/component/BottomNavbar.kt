@@ -140,7 +140,7 @@ fun CustomBottomNavbar(
                 .offset(y = (-12.dp))
                 .size(64.dp)
                 .shadow(8.dp, CircleShape)
-                .background(Color(0xFFE53935), CircleShape)
+                .background(color = MaterialTheme.colorScheme.error, CircleShape)
                 .clip(CircleShape)
                 .clickable {
                     BottomNavItem.Hotline.route?.let {

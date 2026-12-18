@@ -15,11 +15,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan80
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
 
 @Composable
 fun MedicToolCatalogRoute(
@@ -59,7 +61,7 @@ fun MedicToolCatalogScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -73,14 +75,14 @@ fun MedicToolCatalogScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Medic Tool Catalog",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -91,7 +93,7 @@ fun MedicToolCatalogScreen(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Refresh Catalog",
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -109,7 +111,7 @@ fun MedicToolCatalogScreen(
                 Text(
                     text = "Select a medical tool to borrow for student activities or events.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray
+                    color = Gray
                 )
             }
 
@@ -121,7 +123,7 @@ fun MedicToolCatalogScreen(
                             .padding(vertical = 32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = Color(0xFF338111))
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
             } else if (uiState.tools.isEmpty()) {
@@ -129,7 +131,7 @@ fun MedicToolCatalogScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -138,10 +140,10 @@ fun MedicToolCatalogScreen(
                             Text(
                                 text = uiState.errorMessage ?: "No medical tools available in catalog.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray
+                                color = Gray
                             )
                             TextButton(onClick = uiState.onRefresh) {
-                                Text("Retry", color = Color(0xFF338111))
+                                Text("Retry", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -177,13 +179,13 @@ fun MedicToolCatalogScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .background(Color(0xFFE0F7FA), CircleShape),
+                                        .background(Cyan80, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = tool.icon,
                                         contentDescription = null,
-                                        tint = Color(0xFF1B9AAA)
+                                        tint = Cyan40
                                     )
                                 }
                                 Column {
@@ -195,7 +197,7 @@ fun MedicToolCatalogScreen(
                                     Text(
                                         text = tool.description,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Gray
+                                        color = Gray
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
@@ -205,9 +207,7 @@ fun MedicToolCatalogScreen(
                                             "Out of stock"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (isAvailable) Color(0xFF338111) else Color(
-                                            0xFFD32F2F
-                                        ),
+                                        color = if (isAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }

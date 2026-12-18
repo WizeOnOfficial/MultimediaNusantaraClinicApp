@@ -28,7 +28,13 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green40
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
+import org.umn.multimedianusantaraclinic.ui.theme.Orange
+import org.umn.multimedianusantaraclinic.ui.theme.Red40
+import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 
 @Composable
 fun MedicineDetailRoute(
@@ -65,7 +71,7 @@ fun MedicineDetailScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -84,14 +90,14 @@ fun MedicineDetailScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.White
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                         Text(
                             text = "Item Detail",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
 
@@ -100,7 +106,7 @@ fun MedicineDetailScreen(
                             Icon(
                                 imageVector = Icons.Default.ShoppingCart,
                                 contentDescription = "Cart",
-                                tint = Color.White
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                         if (uiState.cartItemCount > 0) {
@@ -109,21 +115,20 @@ fun MedicineDetailScreen(
                                     .align(Alignment.TopEnd)
                                     .offset(x = (-4).dp, y = 4.dp)
                                     .size(18.dp)
-                                    .background(Color.Red, CircleShape),
+                                    .background(MaterialTheme.colorScheme.error, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = uiState.cartItemCount.toString(),
-                                    color = Color.White,
-                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                     lineHeight = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
-                                    style = LocalTextStyle.current.copy(
+                                    style = MaterialTheme.typography.labelSmall.copy(
                                         platformStyle = PlatformTextStyle(
                                             includeFontPadding = false
                                         )
-                                    )
+                                    ),
                                 )
                             }
                         }
@@ -135,7 +140,7 @@ fun MedicineDetailScreen(
             if (medicine != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 8.dp
                 ) {
                     Row(
@@ -151,12 +156,12 @@ fun MedicineDetailScreen(
                                 text = medicine.price,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Including taxes",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
+                                color = Gray
                             )
                         }
 
@@ -170,8 +175,8 @@ fun MedicineDetailScreen(
                                     enabled = false,
                                     shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        disabledContainerColor = Color.LightGray,
-                                        disabledContentColor = Color.Gray
+                                        disabledContainerColor = Gray,
+                                        disabledContentColor = Gray
                                     ),
                                     modifier = Modifier
                                         .width(160.dp)
@@ -180,7 +185,7 @@ fun MedicineDetailScreen(
                                     Text(
                                         text = "UNAVAILABLE",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
+                                        style = MaterialTheme.typography.bodyLarge
                                     )
                                 }
                             }
@@ -191,10 +196,10 @@ fun MedicineDetailScreen(
                                         uiState.onEvent(MedicineEvent.RemoveFromCart(medicine))
                                     },
                                     shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, PrimaryGreen),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                                     colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = PrimaryGreen,
-                                        containerColor = Color(0xFFF1F8E9)
+                                        contentColor = MaterialTheme.colorScheme.primary,
+                                        containerColor = Green80
                                     ),
                                     modifier = Modifier
                                         .width(160.dp)
@@ -203,7 +208,7 @@ fun MedicineDetailScreen(
                                     Text(
                                         text = "ADDED TO CART",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
+                                        style = MaterialTheme.typography.bodyLarge
                                     )
                                 }
                             }
@@ -214,7 +219,7 @@ fun MedicineDetailScreen(
                                         uiState.onEvent(MedicineEvent.AddToCart(medicine))
                                     },
                                     shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                     modifier = Modifier
                                         .width(160.dp)
                                         .height(48.dp)
@@ -222,8 +227,8 @@ fun MedicineDetailScreen(
                                     Text(
                                         text = "ADD TO CART",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = Color.White
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
                             }
@@ -238,16 +243,16 @@ fun MedicineDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .background(Color.White),
+                    .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 if (uiState.isLoadingCatalog) {
-                    CircularProgressIndicator(color = PrimaryGreen)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 } else {
                     Text(
                         text = "Medicine details not found.",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.Gray
+                        color = Gray
                     )
                 }
             }
@@ -256,7 +261,7 @@ fun MedicineDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .background(Color.White)
+                    .background(MaterialTheme.colorScheme.background)
                     .verticalScroll(scrollState)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -280,9 +285,9 @@ fun MedicineDetailScreen(
 
                 // Stock badge
                 val badgeBg = when (medicine.stockStatus) {
-                    StockStatus.AVAILABLE -> Color(0xFFE8F5E9)
-                    StockStatus.LIMITED -> Color(0xFFFFF3E0)
-                    StockStatus.UNAVAILABLE -> Color(0xFFFFEBEE)
+                    StockStatus.AVAILABLE -> Green80
+                    StockStatus.LIMITED -> Yellow
+                    StockStatus.UNAVAILABLE -> Red40
                 }
                 val badgeText = when (medicine.stockStatus) {
                     StockStatus.AVAILABLE -> "Stock available (${medicine.availableQuantity} units)"
@@ -290,9 +295,9 @@ fun MedicineDetailScreen(
                     StockStatus.UNAVAILABLE -> "Stock Unavailable"
                 }
                 val badgeTextColor = when (medicine.stockStatus) {
-                    StockStatus.AVAILABLE -> Color(0xFF2E7D32)
-                    StockStatus.LIMITED -> Color(0xFFE65100)
-                    StockStatus.UNAVAILABLE -> Color(0xFFD32F2F)
+                    StockStatus.AVAILABLE -> Green40
+                    StockStatus.LIMITED -> Orange
+                    StockStatus.UNAVAILABLE -> MaterialTheme.colorScheme.error
                 }
 
                 Box(
@@ -304,7 +309,7 @@ fun MedicineDetailScreen(
                     Text(
                         text = badgeText,
                         color = badgeTextColor,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -314,10 +319,10 @@ fun MedicineDetailScreen(
                     text = medicine.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
-                HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+                HorizontalDivider(color = Gray, thickness = 1.dp)
 
                 // Composition
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -325,17 +330,17 @@ fun MedicineDetailScreen(
                         text = "Composition",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = medicine.composition,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.DarkGray,
+                        color = Gray,
                         lineHeight = 20.sp
                     )
                 }
 
-                HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+                HorizontalDivider(color = Gray, thickness = 1.dp)
 
                 // Indication
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -343,17 +348,17 @@ fun MedicineDetailScreen(
                         text = "Indication",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = medicine.indication,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.DarkGray,
+                        color = Gray,
                         lineHeight = 20.sp
                     )
                 }
 
-                HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+                HorizontalDivider(color = Gray, thickness = 1.dp)
 
                 // Category
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -361,12 +366,12 @@ fun MedicineDetailScreen(
                         text = "Category",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = medicine.category,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.DarkGray
+                        color = Gray
                     )
                 }
 

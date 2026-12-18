@@ -13,14 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -29,11 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.umn.multimedianusantaraclinic.data.SessionManager
-import org.umn.multimedianusantaraclinic.notification.ClinicNotificationHelper
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.MultimediaNusantaraClinicTheme
-import org.umn.multimedianusantaraclinic.ui.theme.Red
+import org.umn.multimedianusantaraclinic.ui.theme.Red80
 import org.umn.multimedianusantaraclinic.ui.theme.White
 
 @Composable
@@ -108,7 +105,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            color = Color(0xFF338111),
+                            color = MaterialTheme.colorScheme.primary,
                             shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                         )
                         .statusBarsPadding()
@@ -119,7 +116,7 @@ fun SettingsScreen(
                         text = "Settings",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -194,7 +191,7 @@ fun SettingsScreen(
                             .height(48.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Red,
+                            containerColor = Red80,
                             contentColor = White
                         )
                     ) {
@@ -259,12 +256,12 @@ fun SettingsScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = { uiState.onEvent(SettingsEvent.ConfirmSignOut) }) {
-                        Text("Sign Out", color = Red, fontWeight = FontWeight.Bold)
+                        Text("Sign Out", color = Red80, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { uiState.onEvent(SettingsEvent.DismissSignOutDialog) }) {
-                        Text("Cancel", color = Color.Gray)
+                        Text("Cancel", color = Gray)
                     }
                 }
             )
@@ -388,7 +385,7 @@ private fun SettingsSwitchItem(
 @Preview(showBackground = true)
 @Composable
 fun SettingsScreenPreview() {
-    MultimediaNusantaraClinicTheme {
+    MultimediaNusantaraClinicTheme(true) {
         SettingsScreen(uiState = SettingsUIState())
     }
 }

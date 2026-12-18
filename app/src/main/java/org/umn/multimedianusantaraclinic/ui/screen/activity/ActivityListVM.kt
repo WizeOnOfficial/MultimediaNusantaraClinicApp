@@ -7,7 +7,6 @@ import androidx.compose.material.icons.filled.HomeRepairService
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.ReportProblem
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +22,13 @@ import org.umn.multimedianusantaraclinic.data.components.ActivityStatus
 import org.umn.multimedianusantaraclinic.data.components.ActivityType
 import org.umn.multimedianusantaraclinic.data.local.auth.ActivityWithDetails
 import org.umn.multimedianusantaraclinic.data.repository.ActivityRepository
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan80
+import org.umn.multimedianusantaraclinic.ui.theme.Green40
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
+import org.umn.multimedianusantaraclinic.ui.theme.Red40
+import org.umn.multimedianusantaraclinic.ui.theme.Red80
+import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -94,9 +100,9 @@ class ActivityListVM @Inject constructor(
 
     private fun ActivityWithDetails.toActivityItemData(): ActivityItemData {
         val statusBg = when (activity.status) {
-            ActivityStatus.APPROVED, ActivityStatus.COMPLETED -> Color(0xFFE8F5E9)
-            ActivityStatus.PENDING, ActivityStatus.ONGOING -> Color(0xFFFFF3E0)
-            ActivityStatus.REJECTED, ActivityStatus.CANCELLED -> Color(0xFFFFEBEE)
+            ActivityStatus.APPROVED, ActivityStatus.COMPLETED -> Green80
+            ActivityStatus.PENDING, ActivityStatus.ONGOING -> Yellow.copy(alpha = 0.3f)
+            ActivityStatus.REJECTED, ActivityStatus.CANCELLED -> Red80.copy(alpha = 0.3f)
         }
 
         val (category, title, icon, iconBg, iconTint) = when (activity.activityType) {
@@ -104,50 +110,50 @@ class ActivityListVM @Inject constructor(
                 ActivityCategoryTab.SERVICES,
                 medicalCheckup?.symptoms?.takeIf { it.isNotBlank() } ?: "Medical Checkup",
                 Icons.Default.MedicalServices,
-                Color(0xFFE8F5E9),
-                Color(0xFF338111)
+                Green80,
+                Green40
             )
             ActivityType.MEDICAL_SERVICE_REQUEST -> Tuple5(
                 ActivityCategoryTab.SERVICES,
                 "Medical Service Request",
                 Icons.Default.MedicalServices,
-                Color(0xFFE0F7FA),
-                Color(0xFF1B9AAA)
+                Cyan80,
+                Cyan40
             )
             ActivityType.WHEELCHAIR_REQUEST -> Tuple5(
                 ActivityCategoryTab.REQUESTS,
                 "Wheelchair Request",
                 Icons.AutoMirrored.Filled.Accessible,
-                Color(0xFFC6EBBE),
-                Color(0xFF338111)
+                Green80,
+                Green40
             )
             ActivityType.LEAVE_OF_ABSENCE -> Tuple5(
                 ActivityCategoryTab.REQUESTS,
                 "Leave of Absence",
                 Icons.AutoMirrored.Filled.Assignment,
-                Color(0xFFE8F5E9),
-                Color(0xFF338111)
+                Green80,
+                Green40
             )
             ActivityType.MEDICAL_TOOLS -> Tuple5(
                 ActivityCategoryTab.REQUESTS,
                 "Clinic Tools Request",
                 Icons.Default.HomeRepairService,
-                Color(0xFFE0F7FA),
-                Color(0xFF1B9AAA)
+                Cyan80,
+                Cyan40
             )
             ActivityType.MEDICINE_REQUEST -> Tuple5(
                 ActivityCategoryTab.REQUESTS,
                 "Medicine Order",
                 Icons.Default.LocalPharmacy,
-                Color(0xFFE8F5E9),
-                Color(0xFF338111)
+                Green80,
+                Green40
             )
             ActivityType.MISCONDUCT_REPORT -> Tuple5(
                 ActivityCategoryTab.REPORTS,
                 "Reporting Misconduct",
                 Icons.Default.ReportProblem,
-                Color(0xFFFFEBEE),
-                Color(0xFFD32F2F)
+                Red80.copy(alpha = 0.3f),
+                Red80
             )
         }
 

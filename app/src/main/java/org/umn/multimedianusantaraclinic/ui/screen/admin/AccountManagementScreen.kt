@@ -29,8 +29,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import org.umn.multimedianusantaraclinic.R
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan80
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
 
-val PrimaryGreen = Color(0xFF338111)
 
 @Composable
 fun AccountManagementRoute(
@@ -76,7 +79,7 @@ fun AccountManagementScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 16.dp)
@@ -89,14 +92,14 @@ fun AccountManagementScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Account Management",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -109,7 +112,7 @@ fun AccountManagementScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
                         modifier = Modifier
@@ -121,7 +124,7 @@ fun AccountManagementScreen(
                         Icon(
                             painter = painterResource(id = R.drawable.search_24dp_1f1f1f_fill0_wght400_grad0_opsz24__1_),
                             contentDescription = "Search",
-                            tint = Color.DarkGray,
+                            tint = Gray,
                             modifier = Modifier.size(22.dp)
                         )
                         Box(
@@ -131,7 +134,7 @@ fun AccountManagementScreen(
                             if (uiState.searchQuery.isEmpty()) {
                                 Text(
                                     text = "Search accounts...",
-                                    color = Color.Gray,
+                                    color = Gray,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -148,7 +151,7 @@ fun AccountManagementScreen(
                                     focusedBorderColor = Color.Transparent,
                                     unfocusedBorderColor = Color.Transparent
                                 ),
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.Black),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -163,7 +166,7 @@ fun AccountManagementScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Clear Search",
-                                    tint = Color.Gray
+                                    tint = Gray
                                 )
                             }
                         }
@@ -176,7 +179,7 @@ fun AccountManagementScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF8F9FA))
+                .background(MaterialTheme.colorScheme.background)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -194,7 +197,7 @@ fun AccountManagementScreen(
                             Text(
                                 text = "No user accounts found.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray
+                                color = Gray
                             )
                         }
                     }
@@ -279,7 +282,7 @@ fun AccountCard(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE0F7FA)),
+                    .background(Cyan80),
                 contentAlignment = Alignment.Center
             ) {
                 if (account.avatarModel != null) {
@@ -293,7 +296,7 @@ fun AccountCard(
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = account.fullName,
-                        tint = Color(0xFF1B9AAA),
+                        tint = Cyan40,
                         modifier = Modifier.size(32.dp)
                     )
                 }
@@ -313,19 +316,19 @@ fun AccountCard(
                 Text(
                     text = account.email,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = Gray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Surface(
                     shape = RoundedCornerShape(4.dp),
-                    color = Color(0xFFE8F5E9)
+                    color = Green80
                 ) {
                     Text(
                         text = account.roleDisplay,
                         style = MaterialTheme.typography.labelSmall,
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
@@ -337,7 +340,7 @@ fun AccountCard(
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = "Account Actions",
-                        tint = Color.Gray
+                        tint = Gray
                     )
                 }
                 DropdownMenu(

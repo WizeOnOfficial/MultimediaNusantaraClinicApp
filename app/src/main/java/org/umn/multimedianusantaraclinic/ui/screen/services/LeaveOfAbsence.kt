@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
 import java.io.File
 
 @Composable
@@ -176,7 +177,7 @@ fun LeaveOfAbsenceScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -190,14 +191,14 @@ fun LeaveOfAbsenceScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Leave of Absence",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -205,7 +206,7 @@ fun LeaveOfAbsenceScreen(
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 8.dp
             ) {
                 Box(
@@ -220,19 +221,19 @@ fun LeaveOfAbsenceScreen(
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Text(
                                 text = "Submit Request",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
@@ -251,7 +252,7 @@ fun LeaveOfAbsenceScreen(
             Text(
                 text = "Submit class leave of absence due to medical reasons.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
+                color = Gray
             )
 
             // Date of Class
@@ -345,7 +346,7 @@ fun LeaveOfAbsenceScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier
@@ -367,7 +368,7 @@ fun LeaveOfAbsenceScreen(
                         Text(
                             text = uiState.attachmentName ?: "No file chosen (PDF, JPG, PNG)",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (uiState.attachmentUri != null) Color(0xFF338111) else Color.Gray
+                            color = if (uiState.attachmentUri != null) MaterialTheme.colorScheme.primary else Gray
                         )
                     }
 
@@ -380,14 +381,14 @@ fun LeaveOfAbsenceScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Remove attachment",
-                                    tint = Color.Gray
+                                    tint = Gray
                                 )
                             }
                         }
                         Button(
                             onClick = { showAttachmentSourceDialog = true },
                             enabled = !uiState.isSubmitting,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Text(if (uiState.attachmentUri != null) "Change" else "Upload")
                         }

@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.dp
 import org.umn.multimedianusantaraclinic.data.components.ActivityStatus
 import org.umn.multimedianusantaraclinic.data.components.toDbEnumValue
 import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green40
 import org.umn.multimedianusantaraclinic.ui.theme.Green80
-import org.umn.multimedianusantaraclinic.ui.theme.Red
+import org.umn.multimedianusantaraclinic.ui.theme.Orange
+import org.umn.multimedianusantaraclinic.ui.theme.Red80
 import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 
 val ActivityStatus.displayText: String
@@ -30,12 +32,12 @@ val ActivityStatus.displayText: String
 
 val ActivityStatus.color: Color
     get() = when (this) {
-        ActivityStatus.PENDING -> Color(0xFFFFA726)
-        ActivityStatus.APPROVED -> Color(0xFF338111)
-        ActivityStatus.REJECTED -> Red
+        ActivityStatus.PENDING -> Orange
+        ActivityStatus.APPROVED -> Green40
+        ActivityStatus.REJECTED -> Red80
         ActivityStatus.ONGOING -> Yellow
         ActivityStatus.COMPLETED -> Green80
-        ActivityStatus.CANCELLED -> Red
+        ActivityStatus.CANCELLED -> Red80
     }
 
 @Composable

@@ -23,6 +23,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.multimedianusantaraclinic.data.components.ActivityStatus
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan80
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
+import org.umn.multimedianusantaraclinic.ui.theme.Green80
+import org.umn.multimedianusantaraclinic.ui.theme.Orange
+import org.umn.multimedianusantaraclinic.ui.theme.Red40
+import org.umn.multimedianusantaraclinic.ui.theme.Yellow
 
 @Composable
 fun MedicalAppointmentRoute(
@@ -112,7 +119,7 @@ fun MedicalAppointmentScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -126,14 +133,14 @@ fun MedicalAppointmentScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Medical Appointment",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -141,8 +148,8 @@ fun MedicalAppointmentScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = uiState.onOpenAddDialog,
-                containerColor = Color(0xFF338111),
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Add Appointment")
             }
@@ -159,7 +166,7 @@ fun MedicalAppointmentScreen(
                 Text(
                     text = "Your Scheduled Appointments & Checkups",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray
+                    color = Gray
                 )
             }
 
@@ -168,12 +175,12 @@ fun MedicalAppointmentScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Text(
                             text = "No appointments scheduled yet. Tap + to request a medical checkup.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.Gray,
+                            color = Gray,
                             modifier = Modifier.padding(16.dp)
                         )
                     }
@@ -206,13 +213,13 @@ fun MedicalAppointmentScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(44.dp)
-                                        .background(Color(0xFFE8F5E9), CircleShape),
+                                        .background(Green80, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.MedicalServices,
                                         contentDescription = null,
-                                        tint = Color(0xFF338111)
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 Column {
@@ -225,14 +232,14 @@ fun MedicalAppointmentScreen(
                                         Text(
                                             text = appt.scheduleText,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Color.Gray
+                                            color = Gray
                                         )
                                     }
                                     if (!appt.diagnosis.isNullOrBlank()) {
                                         Text(
                                             text = "Diagnosis: ${appt.diagnosis}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Color(0xFF338111),
+                                            color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
@@ -241,33 +248,33 @@ fun MedicalAppointmentScreen(
 
                             val (badgeBg, badgeText, statusLabel) = when (appt.status) {
                                 ActivityStatus.COMPLETED -> Triple(
-                                    Color(0xFFE8F5E9),
-                                    Color(0xFF338111),
+                                    Green80,
+                                    MaterialTheme.colorScheme.primary,
                                     "Completed"
                                 )
                                 ActivityStatus.ONGOING -> Triple(
-                                    Color(0xFFE3F2FD),
-                                    Color(0xFF1565C0),
+                                    Cyan80,
+                                    Cyan40,
                                     "Scheduled"
                                 )
                                 ActivityStatus.PENDING -> Triple(
-                                    Color(0xFFFFF3E0),
-                                    Color(0xFFFFA726),
+                                    Yellow,
+                                    Orange,
                                     "Pending"
                                 )
                                 ActivityStatus.CANCELLED -> Triple(
-                                    Color(0xFFFFEBEE),
-                                    Color(0xFFD32F2F),
+                                    Red40,
+                                    MaterialTheme.colorScheme.error,
                                     "Cancelled"
                                 )
                                 ActivityStatus.REJECTED -> Triple(
-                                    Color(0xFFFFEBEE),
-                                    Color(0xFFD32F2F),
+                                    Red40,
+                                    MaterialTheme.colorScheme.error,
                                     "Rejected"
                                 )
                                 ActivityStatus.APPROVED -> Triple(
-                                    Color(0xFFFFEBEE),
-                                    Color(0xFFD32F2F),
+                                    Red40,
+                                    MaterialTheme.colorScheme.error,
                                     "Approved"
                                 )
                             }
@@ -370,16 +377,16 @@ fun MedicalAppointmentScreen(
                     Button(
                         onClick = uiState.onSubmitAppointment,
                         enabled = !uiState.isSubmitting,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
-                            Text("Add", color = Color.White)
+                            Text("Add", color = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
                 },

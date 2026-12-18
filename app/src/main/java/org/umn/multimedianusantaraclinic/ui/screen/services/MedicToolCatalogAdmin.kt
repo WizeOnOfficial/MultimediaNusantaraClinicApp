@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.umn.multimedianusantaraclinic.data.local.auth.MedicToolCatalog
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan40
+import org.umn.multimedianusantaraclinic.ui.theme.Cyan80
+import org.umn.multimedianusantaraclinic.ui.theme.Gray
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,7 +42,7 @@ fun MedicToolCatalogAdminScreen(
                     .fillMaxWidth()
                     .height(110.dp)
                     .background(
-                        color = Color(0xFF338111),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -53,14 +56,14 @@ fun MedicToolCatalogAdminScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Text(
                         text = "Medic Tool Catalog (Admin)",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -71,7 +74,7 @@ fun MedicToolCatalogAdminScreen(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Refresh Catalog",
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -80,8 +83,8 @@ fun MedicToolCatalogAdminScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = Color(0xFF338111),
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Add Medic Tool")
             }
@@ -98,7 +101,7 @@ fun MedicToolCatalogAdminScreen(
                 Text(
                     text = "Manage medical tools catalog, quantities, and availability.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray
+                    color = Gray
                 )
             }
 
@@ -110,7 +113,7 @@ fun MedicToolCatalogAdminScreen(
                             .padding(vertical = 32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = Color(0xFF338111))
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
             } else if (uiState.tools.isEmpty()) {
@@ -118,7 +121,7 @@ fun MedicToolCatalogAdminScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -127,10 +130,10 @@ fun MedicToolCatalogAdminScreen(
                             Text(
                                 text = uiState.errorMessage ?: "No medical tools available in catalog.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray
+                                color = Gray
                             )
                             TextButton(onClick = uiState.onRefresh) {
-                                Text("Retry", color = Color(0xFF338111))
+                                Text("Retry", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -166,13 +169,13 @@ fun MedicToolCatalogAdminScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .background(Color(0xFFE0F7FA), CircleShape),
+                                        .background(Cyan80, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = tool.icon,
                                         contentDescription = null,
-                                        tint = Color(0xFF1B9AAA)
+                                        tint = Cyan40
                                     )
                                 }
                                 Column {
@@ -184,7 +187,7 @@ fun MedicToolCatalogAdminScreen(
                                     Text(
                                         text = tool.description,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Gray
+                                        color = Gray
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
@@ -194,16 +197,14 @@ fun MedicToolCatalogAdminScreen(
                                             "Out of stock"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (isAvailable) Color(0xFF338111) else Color(
-                                            0xFFD32F2F
-                                        ),
+                                        color = if (isAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "Tap to Edit / Manage",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color.Gray,
+                                        color = Gray,
                                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
                                     )
                                 }
@@ -301,7 +302,7 @@ fun AdminMedicToolEditorDialog(
                         )
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF338111))
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Save")
             }
@@ -311,7 +312,7 @@ fun AdminMedicToolEditorDialog(
                 if (tool != null && onDelete != null) {
                     TextButton(
                         onClick = { onDelete(tool.id) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
                         Text("Delete")
                     }
@@ -323,3 +324,4 @@ fun AdminMedicToolEditorDialog(
         }
     )
 }
+
